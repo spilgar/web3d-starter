@@ -12,7 +12,7 @@ const LANDSCAPE_Q = '(orientation: landscape) and (max-height: 520px)'
 
 const HUMAN = 0
 const SAVE_KEY = 'rummy45:save:v1'
-interface Saved { v: 1; game: GameState | null; rules: RuleConfig; botCount: number; target: number; level: BotLevel; history: number[][]; rack: Rack }
+interface Saved { v: 1; game: GameState | null; rules: RuleConfig; botCount: number; target: number; level: BotLevel; history: number[][]; rack: Rack; cols?: number }
 /** The game in progress survives a reload or iOS dropping the tab. A ?seed= link always starts fresh. */
 function loadSave(): Saved | null {
   try {
@@ -34,7 +34,12 @@ export function App() {
   const [history, setHistory] = useState<number[][]>(saved?.history ?? [])
   const [level, setLevel] = useState<BotLevel>(saved?.level ?? 'normal')
   const [game, setGame] = useState<GameState | null>(saved?.game ?? null)
-  const [rack, setRack] = useState<Rack>(() => reflowRack(saved?.rack ?? emptyRack(cols), (saved?.rack?.length ?? cols * 2) / 2, cols)) // where the player has put each tile
+  const [rack, setRack] = useState<Rack>(() => {
+    // A saved rack is re-laid for today's column count. Saves from older builds did not record it
+    // (and could be scrambled by a rotation bug), so those start from a fresh layout instead.
+    const r = saved?.rack
+    return r && saved?.cols && r.length === saved.cols * 2 ? reflowRack(r, saved.cols, cols) : emptyRack(cols)
+  }) // where the player has put each tile
   const [selected, setSelected] = useState<number[]>([])
   const [error, setError] = useState('')
   const botRun = useRef(0)
@@ -61,10 +66,11 @@ export function App() {
 
   useEffect(() => {
     try {
-      if (game) localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, game, rules, botCount, target, level, history, rack } satisfies Saved))
+      if (game && rack.length !== cols * 2) return // mid-rotation: the rack is about to be re-laid
+      if (game) localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, game, rules, botCount, target, level, history, rack, cols } satisfies Saved))
       else localStorage.removeItem(SAVE_KEY)
     } catch { /* private mode or full: just don't save */ }
-  }, [game, rules, botCount, target, level, history, rack])
+  }, [game, rules, botCount, target, level, history, rack, cols])
   const leaveGame = () => { botRun.current++; setConfirmNew(false); setUndoStack([]); setGame(null) }
   const [fresh, setFresh] = useState<{ ids: number[]; text: string; who: number; n: number } | null>(null)
 
