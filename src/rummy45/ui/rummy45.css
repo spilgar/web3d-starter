@@ -332,3 +332,23 @@ header .help-btn + button { margin-left: 8px; }
   .middle > .piles { align-items: flex-start; }
   .middle > .piles .stock { position: sticky; top: 0; z-index: 1; }
 }
+
+/* Round 3: colour-blind friendly marks, clearer joker, confetti, log dialog */
+.tile .pip { border-radius: 0; opacity: 1; }
+.tile .pip-red { border-radius: 50%; }
+.tile .pip-yellow { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.tile .pip-blue { border-radius: 1px; }
+.tile .pip-black { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.tile .pip { width: 0.24em; height: 0.24em; }
+.tile.joker { background: linear-gradient(180deg, #f7ecff 0%, #e6d2f7 70%, #d6baee 100%); color: #6a1fa3; font-size: 1.2em; box-shadow: inset 0 0 0 2px #a76bd8, inset 0 2px 0 #fff, 0 3px 0 #8b5bb3, 0 5px 7px rgba(0, 0, 0, 0.35); }
+.tile.has-stands.joker .num { font-size: 15px; }
+.dialog.logdlg { max-width: min(480px, 92vw); }
+.dialog.logdlg h3 { margin: 6px 0 0; font-size: 15px; }
+.logfull { max-height: 34dvh; overflow-y: auto; font-size: 13px; line-height: 1.45; display: grid; gap: 1px; }
+.logfull div:first-child { font-weight: 700; }
+.dialog { position: relative; }
+.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: 12px; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 12px; opacity: 0; animation: confetti-fall linear forwards; }
+@keyframes confetti-fall { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 1; translate: 20px 520px; rotate: 540deg; } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
+@media (orientation: landscape) and (max-height: 520px) { header .help-btn { width: 24px; height: 24px; font-size: 13px; margin-left: 4px; } header .help-btn + .help-btn { margin-left: 4px; } }
