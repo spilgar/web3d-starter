@@ -6,13 +6,15 @@ interface Props {
   /** For a joker on the table: what it stands for, e.g. "red 5". */
   standsFor?: string
   small?: boolean
+  /** Just played: pops in with a short highlight. */
+  fresh?: boolean
   onClick?: () => void
   title?: string
 }
 
-export function TileView({ tile, selected, standsFor, small, onClick, title }: Props) {
+export function TileView({ tile, selected, standsFor, small, fresh, onClick, title }: Props) {
   const joker = tile.num === null
-  const cls = ['tile', joker ? 'joker' : tile.color, selected && 'selected', small && 'small', standsFor && 'has-stands', onClick && 'clickable']
+  const cls = ['tile', joker ? 'joker' : tile.color, selected && 'selected', small && 'small', fresh && 'fresh', standsFor && 'has-stands', onClick && 'clickable']
     .filter(Boolean)
     .join(' ')
   return (

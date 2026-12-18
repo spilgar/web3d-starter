@@ -10,6 +10,8 @@ interface Props {
   selected: number[]
   /** Tiles that are part of a valid run or set on the rack; they get a green edge. */
   validIds: Set<number>
+  /** A tile to point out (the discard you must still use). */
+  highlightId?: number | null
   /** Clicking a tile selects it (only while you can act). Dragging always works. */
   canSelect: boolean
   /** Slots per row. */
@@ -23,7 +25,7 @@ interface DragState { id: number; x: number; y: number; over: number | null }
 const DRAG_THRESHOLD = 5
 
 /** A two-row board of slots. Drag tiles anywhere; tiles in a valid run or set show a green edge. */
-export function RackBoard({ rack, tiles, selected, validIds, canSelect, cols, onChange, onToggle }: Props) {
+export function RackBoard({ rack, tiles, selected, validIds, highlightId, canSelect, cols, onChange, onToggle }: Props) {
   const [drag, setDrag] = useState<DragState | null>(null)
   const boardRef = useRef<HTMLDivElement>(null)
   const latest = useRef({ rack, cols, onChange, onToggle, canSelect })
@@ -155,7 +157,7 @@ export function RackBoard({ rack, tiles, selected, validIds, canSelect, cols, on
                 <div key={slot} className={'slot' + (t ? ' filled' : '') + (drag?.over === slot ? ' over' : '')} data-slot={slot}>
                   {t && (
                     <div
-                      className={'rack-tile' + (drag?.id === t.id ? ' dragging' : '') + (validIds.has(t.id) ? ' valid' : '')}
+                      className={'rack-tile' + (drag?.id === t.id ? ' dragging' : '') + (validIds.has(t.id) ? ' valid' : '') + (highlightId === t.id ? ' owed' : '')}
                       ref={(el) => { if (el) nodes.current.set(t.id, el); else nodes.current.delete(t.id) }}
                       onPointerDown={(e) => begin(e, t.id, slot)}
                       data-testid={`rack-tile-${t.id}`}

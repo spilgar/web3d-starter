@@ -55,6 +55,7 @@ A playable Romanian tile rummy at `/rummy45/` (`npm run dev`, then open the page
 - `src/rummy45/ui/` is the React table. It only reads game state and sends moves to the engine.
 - House rules live in `RuleConfig` (`src/rummy45/engine/game.ts`): points to open (45 or 50), who may take the discard, close and trump bonuses, hand penalty. The deal screen exposes the main ones.
 - The rack is a wooden board of slots (`src/rummy45/ui/rackLogic.ts`, pure and tested, plus `Rack.tsx` for the pointer-based drag and drop). Always 2 rows of 12 slots (24 slots for a hand of at most 15 tiles plus the gaps between groups); tile size scales fluidly with the screen width. Drag a tile anywhere, even while a bot is playing: dropping on another tile makes room, and dropping near a slot is enough. Neighbouring tiles form a group; tiles in a valid run or set get a green edge, and the Open / Meld button plays all of them straight from the rack. Tapping a tile selects it for Discard, Add and Swap joker.
+- Taking the discard: by default anyone may take it, but must use it in a meld or add it to one that turn (otherwise Discard is refused). Undo steps back through your moves within a turn, down to the discard pick-up; the stock draw can't be undone. The game setup has Easy and Normal bots and the old take-discard options. Bots show what they did in a short banner and the played tiles pop in.
 - To play on your phone over the LAN: `npm run dev -- --host`, then open the printed network address followed by `/rummy45/`.
 - `?seed=123` on the page URL replays a specific deal.
 
