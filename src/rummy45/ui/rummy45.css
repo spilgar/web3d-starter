@@ -360,3 +360,6 @@ header .help-btn + button { margin-left: 8px; }
 .dialog table.board td, .dialog table.board th { padding: 6px 8px; white-space: nowrap; }
 .dialog table.board td:first-child, .dialog table.board th:first-child { position: sticky; left: 0; background: #f3efe3; }
 .dialog .dialog-actions { position: sticky; bottom: -16px; background: #f3efe3; padding: 8px 0 2px; }
+
+.rack .tile.selected { box-shadow: inset 0 0 0 2px #ffd34e, inset 0 2px 0 #fff, 0 3px 0 #b3a47a, 0 0 0 2px #ffd34e, 0 9px 10px rgba(0, 0, 0, 0.4); }
+.rack .tile.joker.selected { box-shadow: inset 0 0 0 2px #ffd34e, inset 0 2px 0 #fff, 0 3px 0 #8b5bb3, 0 0 0 2px #ffd34e, 0 9px 10px rgba(0, 0, 0, 0.4); }

@@ -595,11 +595,11 @@ export function App({ online, onPlayOnline }: { online?: Online; onPlayOnline?: 
               <div className="muted lines">
                 {game.players.map((p, i) => <div key={i}><b>{p.name}:</b> {game.result!.lines[i].join(' · ') || 'No points'}</div>)}
               </div>
-              {over
+              <div className="dialog-actions">{over
                 ? (!online || online.isHost) && <button className="primary" onClick={leaveGame}>{online ? 'Back to lobby' : 'New game'}</button>
                 : online
                   ? online.isHost ? <button className="primary" onClick={() => { setSelected([]); online.nextRound() }}>Next round</button> : <div className="muted">Waiting for the host to start the next round…</div>
-                  : <button className="primary" onClick={() => { setSelected([]); setUndoStack([]); setGame(deal(game)) }}>Next round</button>}
+                  : <button className="primary" onClick={() => { setSelected([]); setUndoStack([]); setGame(deal(game)) }}>Next round</button>}</div>
             </div>
           </div>
         )
