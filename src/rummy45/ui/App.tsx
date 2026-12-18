@@ -57,6 +57,14 @@ export function App() {
     const el = pilesRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [discardCount, wide, !!game])
+  // The rack can still be growing (3rd row) after the pile scrolled: follow any size change.
+  useEffect(() => {
+    const el = pilesRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => { el.scrollTop = el.scrollHeight })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [wide, !!game])
   const [layoutCols, setLayoutCols] = useState(cols) // the column count the rack is currently laid out for (saved with it)
   useEffect(() => {
     const mq = matchMedia(LANDSCAPE_Q)
