@@ -78,26 +78,6 @@ export function moveTile(rack: Rack, from: number, to: number, cols = COLS): Rac
   return next
 }
 
-/**
- * Move a whole group by `delta` slots. It must stay inside one row and may only
- * land on empty slots or slots it already occupies; otherwise returns null.
- */
-export function moveGroup(rack: Rack, slots: number[], delta: number, cols = COLS): Rack | null {
-  if (delta === 0 || slots.length === 0) return null
-  const targets = slots.map((s) => s + delta)
-  if (targets.some((t) => t < 0 || t >= rack.length)) return null
-  if (Math.floor(targets[0] / cols) !== Math.floor(targets[targets.length - 1] / cols)) return null
-  const own = new Set(slots)
-  if (targets.some((t) => rack[t] !== null && !own.has(t))) return null
-  const next = rack.slice()
-  for (const s of slots) next[s] = null
-  slots.forEach((s, i) => { next[targets[i]] = rack[s] })
-  return next
-}
-
-/** Slot numbers of a group's tiles. */
-export const slotsOfGroup = (g: Group, cols = COLS): number[] => g.ids.map((_, i) => g.row * cols + g.col + i)
-
 export interface Group {
   ids: number[]
   row: number

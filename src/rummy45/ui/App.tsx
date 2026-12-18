@@ -4,8 +4,8 @@ import { arrangeTiles, openingValue } from '../engine/melds'
 import { planTurn } from '../engine/bot'
 import { isJoker } from '../engine/tiles'
 import { TileView } from './TileView'
-import { RackBoard, type GroupBadge } from './Rack'
-import { COLS, type Group, type Rack, autoSort, emptyRack, groupsOf, syncRack } from './rackLogic'
+import { RackBoard } from './Rack'
+import { COLS, type Rack, autoSort, emptyRack, groupsOf, syncRack } from './rackLogic'
 
 const HUMAN = 0
 export function App() {
@@ -104,18 +104,19 @@ export function App() {
   const hasRun = validGroups.some((i) => i.a!.kind === 'run')
   const canOpen = canAct && !me.opened && openTotal >= game.rules.openingPoints && (!game.rules.openingNeedsRun || hasRun)
 
-  const badgeFor = (g: Group): GroupBadge | null => {
-    if (g.ids.length < 2) return null
-    if (g.ids.length === 2) return { text: '', valid: null }
-    const i = info.find((x) => x.g.row === g.row && x.g.col === g.col)
-    if (!i?.a) return { text: 'not a meld', valid: false }
-    return {
-      text: me.opened ? i.a.kind : `${i.a.kind} · ${i.value}`,
-      valid: true,
-      action: canAct && me.opened ? { label: 'Meld', run: () => play({ type: 'meld', tiles: g.ids }) } : undefined,
-    }
-  }
+  // Tiles in a valid run or set get a green edge on the rack.
+  const validIds = new Set(validGroups.flatMap((i) => i.g.ids))
 
+  /** Meld every valid group on the rack, one after the other, stopping at the first the rules refuse. */
+  const meldAll = () => {
+    let s = game
+    for (const i of validGroups) {
+      const r = applyMove(s, HUMAN, { type: 'meld', tiles: i.g.ids })
+      if (!r.ok) { setError(r.error); break }
+      s = r.state
+    }
+    if (s !== game) { setGame(s); setSelected([]); if (s.log.length > game.log.length) setError('') }
+  }
   const toggle = (id: number) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
   const open = () => play({ type: 'open', melds: validGroups.map((i) => i.g.ids) })
   const discard = () => {
@@ -203,15 +204,14 @@ export function App() {
           rack={view}
           tiles={tileMap}
           selected={selected}
-          groups={groups}
-          badgeFor={badgeFor}
+          validIds={validIds}
           canSelect={canAct}
           cols={cols}
           onChange={setRack}
           onToggle={toggle}
         />
         <div className="actions">
-          <span className="muted hint">Drag tiles to arrange. Click one to select it.</span>
+          <span className="muted hint">Drag tiles to arrange. A green edge means a valid run or set. Click a tile to select it.</span>
           <span className="spacer" />
           {canAct && !me.opened && (
             <>
@@ -220,6 +220,9 @@ export function App() {
               </span>
               <button className="primary" disabled={!canOpen} onClick={open}>Open</button>
             </>
+          )}
+          {canAct && me.opened && validGroups.length > 0 && (
+            <button className="primary" onClick={meldAll}>Meld{validGroups.length > 1 ? ` ${validGroups.length}` : ''}</button>
           )}
           <button className="primary" disabled={!canAct || selected.length !== 1} onClick={discard}>Discard</button>
         </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Tile } from '../engine/tiles'
-import { COLS, autoSort, emptyRack, groupsOf, moveGroup, moveTile, syncRack } from './rackLogic'
+import { COLS, autoSort, emptyRack, groupsOf, moveTile, syncRack } from './rackLogic'
 
 const tile = (id: number, color: Tile['color'], num: number | null): Tile => ({ id, color, num })
 
@@ -72,25 +72,6 @@ describe('moveTile', () => {
   })
 })
 
-describe('moveGroup', () => {
-  it('moves a group to free slots, even overlapping its old place', () => {
-    const r = syncRack(emptyRack(), [1, 2, 3])
-    const next = moveGroup(r, [0, 1, 2], 2)!
-    expect(next.slice(0, 6)).toEqual([null, null, 1, 2, 3, null])
-  })
-  it('moves to the other row', () => {
-    const r = syncRack(emptyRack(), [1, 2, 3])
-    expect(moveGroup(r, [0, 1, 2], COLS)!.slice(COLS, COLS + 3)).toEqual([1, 2, 3])
-  })
-  it('refuses to land on other tiles, run off the row, or leave the rack', () => {
-    const r = syncRack(emptyRack(), [1, 2, 3, 4, 5])
-    expect(moveGroup(r, [0, 1, 2], 2)).toBeNull() // would land on 4 and 5
-    expect(moveGroup(r, [3, 4], COLS - 4)).toBeNull() // wraps into row 1
-    expect(moveGroup(r, [0, 1], -1)).toBeNull()
-    expect(moveGroup(r, [0, 1], 0)).toBeNull()
-  })
-})
-
 describe('groupsOf', () => {
   it('splits on gaps and at row ends', () => {
     const r = emptyRack()
@@ -112,8 +93,6 @@ describe('narrow layout (8 columns)', () => {
     r[8] = 9 // row 1 col 0, adjacent in memory only if cols were 16
     expect(groupsOf(r, 8).map((g) => g.ids)).toEqual([[1, 2, 3, 4], [9]])
     expect(groupsOf(r, 16).map((g) => g.ids)).toEqual([[1, 2, 3, 4], [9]])
-    expect(moveGroup(r, [0, 1, 2, 3], 6, 8)).toBeNull() // would wrap past column 7
-    expect(moveGroup(r, [0, 1, 2, 3], 4, 8)!.slice(0, 8)).toEqual([null, null, null, null, 1, 2, 3, 4])
     const run = Array.from({ length: 10 }, (_, i) => tile(i, 'red', i + 1))
     const gs = groupsOf(autoSort(run, 'runs', 8), 8)
     expect(gs.map((g) => g.ids.length)).toEqual([8, 2]) // a family longer than a row wraps
