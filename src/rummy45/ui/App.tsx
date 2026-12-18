@@ -152,6 +152,7 @@ export function App({ online, onPlayOnline }: { online?: Online; onPlayOnline?: 
     setGame(r.state)
     setSelected([])
     if (move.type !== 'draw') flash(game, r.state, player)
+    else sfx('draw')
     return true
   }
 
@@ -530,7 +531,7 @@ export function App({ online, onPlayOnline }: { online?: Online; onPlayOnline?: 
         <div className="overlay" onClick={() => setShowLog(false)}>
           <div className="dialog logdlg" onClick={(e) => e.stopPropagation()}>
             <h2>Scores</h2>
-            <table className="board">
+            <table className="board" ref={(el) => { if (el) el.scrollLeft = el.scrollWidth }}>
               <thead><tr><th />{history.map((_, r) => <th key={r} className="r">R{r + 1}</th>)}<th className="r">Total</th></tr></thead>
               <tbody>
                 {game.players.map((p, i) => (
@@ -577,7 +578,7 @@ export function App({ online, onPlayOnline }: { online?: Online; onPlayOnline?: 
                   : game.result.closer === null ? 'Round over' : `${game.players[game.result.closer].name} closed the round`}
               </h2>
               {!over && target > 0 && <div className="muted">First to {target} points. {leaders > 1 && top >= target ? 'Tied at the top, so one more round.' : ''}</div>}
-              <table className="board">
+              <table className="board" ref={(el) => { if (el) el.scrollLeft = el.scrollWidth }}>
                 <thead>
                   <tr><th />{rows.map((_, r) => <th key={r} className="r">R{r + 1}</th>)}<th className="r">Total</th></tr>
                 </thead>
