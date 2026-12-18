@@ -342,7 +342,7 @@ export function App() {
           <div key={i} className={'opp' + (i === HUMAN ? ' me' : '') + (game.current === i && game.phase !== 'roundOver' ? ' active' : '')}>
             <div><strong>{p.name}</strong> {p.opened && <span className="badge">opened</span>}</div>
             {i !== HUMAN && <div className="backs">{p.hand.map((t) => <span key={t.id} className="back" />)}</div>}
-            <div className="muted">{p.hand.length}<span className="tw"> tiles</span> · <b>{p.total}</b> pts</div>
+            <div className="muted">{p.hand.length}<span className="tw"> tiles</span> · <b>{p.total}</b><span className="tw"> pts</span></div>
           </div>
         ))}
       </section>

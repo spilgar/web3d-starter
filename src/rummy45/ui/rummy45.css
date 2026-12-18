@@ -126,8 +126,11 @@ button.primary:disabled { opacity: 0.4; cursor: default; }
   header { flex: none; gap: 8px; font-size: 14px; }
   header button { padding: 3px 10px; font-size: 13px; }
   header .tile.small { width: 26px; height: 35px; font-size: 18px; border-radius: 4px; }
-  .opponents { flex: none; gap: 6px; }
-  .opp { display: flex; align-items: center; gap: 8px; padding: 5px 10px; flex: 1 1 auto; font-size: 13px; }
+  .opponents { flex: none; gap: 4px; flex-wrap: nowrap; }
+  .opp { display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 3px 7px; flex: 1 1 0; min-width: 0; font-size: 12px; line-height: 1.25; }
+  .opp > div { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .opp .tw { display: none; }
+  .opp .badge { font-size: 0; width: 8px; height: 8px; padding: 0; margin-left: 4px; border-radius: 50%; background: #ffd34e; display: inline-block; }
   .opp .backs { display: none; }
   .opp .muted { font-size: 12px; }
   .middle-wrap { flex: 1 1 0; }
@@ -225,16 +228,17 @@ body.dragging-tile { overflow: hidden; touch-action: none; user-select: none; -w
   .table { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "head opps" "mid mid" "mine mine";
     height: 100dvh; min-height: 0; max-width: none; gap: 4px 10px;
     padding: max(4px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
-  header { grid-area: head; gap: 8px; font-size: 14px; }
+  header { grid-area: head; gap: 6px; font-size: 13px; }
   header button { margin-left: 8px; padding: 3px 10px; font-size: 13px; }
   header .tile.small { width: 24px; height: 33px; font-size: 16px; border-radius: 4px; }
   .turn-chip { display: inline-block; }
-  .opponents { grid-area: opps; justify-content: flex-end; flex-wrap: nowrap; gap: 6px; overflow: hidden; }
-  .opp { display: flex; align-items: center; gap: 8px; padding: 3px 10px; font-size: 13px; }
+  .opponents { grid-area: opps; justify-content: flex-start; flex-wrap: nowrap; gap: 4px; min-width: 0; }
+  .opp { display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 2px 7px; font-size: 12px; line-height: 1.2; flex: 1 1 0; min-width: 0; }
+  .opp > div { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .opp .backs { display: none; }
   .opp .tw { display: none; }
   .opp .muted, .opp strong { white-space: nowrap; }
-  .opp .badge { font-size: 10px; padding: 0 6px; margin-left: 4px; }
+  .opp .badge { font-size: 0; width: 8px; height: 8px; padding: 0; margin-left: 4px; border-radius: 50%; background: #ffd34e; display: inline-block; }
   .toast-slot { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); min-height: 0; margin: 0; z-index: 8; pointer-events: none; }
   .toast { padding: 3px 10px; font-size: 12px; }
   .middle-wrap { grid-area: mid; min-height: 0; }
