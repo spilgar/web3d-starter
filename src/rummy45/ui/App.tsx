@@ -9,7 +9,8 @@ import { TOUCH_LIFT, buzz, overRack, trackPointer } from './drag'
 import { COLS, WIDE_COLS, type Rack, autoSort, emptyRack, groupsOf, reflowRack, syncRack } from './rackLogic'
 import { RulesDialog, FirstRunTip } from './RulesDialog'
 
-const LANDSCAPE_Q = '(orientation: landscape) and (max-height: 520px)'
+// Phones in landscape and desktop-sized windows have room for 14 slots per rack row.
+const LANDSCAPE_Q = '(orientation: landscape) and (max-height: 520px), (min-width: 900px)'
 
 const HUMAN = 0
 const SAVE_KEY = 'rummy45:save:v1'
@@ -354,7 +355,7 @@ export function App() {
       <div className="toast-slot">{fresh && fresh.who !== HUMAN && <div key={fresh.n} className="toast">{fresh.text}</div>}</div>
 
       <div className="middle-wrap">
-      <FirstRunTip onRules={() => setShowRules(true)} />
+      <FirstRunTip rules={game.rules} onRules={() => setShowRules(true)} />
       <section className={'middle' + dropState('table')} data-drop="table">
         <div className="piles" ref={pilesRef}>
           <button
