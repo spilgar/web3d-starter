@@ -9,6 +9,8 @@ import { COLORS, type Tile, isJoker } from '../engine/tiles'
  * A hand is at most 15 tiles, so 24 slots leave room for the gaps between groups.
  */
 export const COLS = 12
+/** Landscape phones have room for more slots per row: spare slots make room for gaps between groups. */
+export const WIDE_COLS = 14
 export const ROWS = 2
 
 /** Tile ids by slot, or null for an empty slot. Slot i sits in row floor(i / COLS). */
@@ -21,6 +23,28 @@ export const emptyRack = (cols = COLS): Rack => Array<number | null>(cols * ROWS
  * go to the first free slot after the last tile (or any free slot if that is full).
  * Tiles already on the rack never move.
  */
+/** Re-lay a rack with a different number of columns, row by row. Tiles that no longer fit in their row move to the nearest free slot. */
+export function reflowRack(rack: Rack, fromCols: number, toCols: number): Rack {
+  if (fromCols === toCols || rack.length % fromCols) return rack
+  const rows = rack.length / fromCols
+  const next = emptyRack(toCols)
+  const spill: number[] = []
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < fromCols; c++) {
+      const id = rack[r * fromCols + c]
+      if (id === null) continue
+      if (c < toCols) next[r * toCols + c] = id
+      else spill.push(id)
+    }
+  }
+  for (const id of spill) {
+    const slot = next.indexOf(null)
+    if (slot < 0) next.push(id)
+    else next[slot] = id
+  }
+  return next
+}
+
 export function syncRack(rack: Rack, handIds: number[]): Rack {
   const inHand = new Set(handIds)
   const next = rack.map((id) => (id !== null && inHand.has(id) ? id : null))

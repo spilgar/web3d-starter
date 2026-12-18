@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Tile } from '../engine/tiles'
-import { COLS, autoSort, emptyRack, groupsOf, moveTile, syncRack } from './rackLogic'
+import { COLS, WIDE_COLS, reflowRack, autoSort, emptyRack, groupsOf, moveTile, syncRack } from './rackLogic'
 
 const tile = (id: number, color: Tile['color'], num: number | null): Tile => ({ id, color, num })
 
@@ -119,6 +119,18 @@ describe('autoSort', () => {
   it('keeps pairs of the same number apart for sets', () => {
     const gs = groupsOf(autoSort(hand, 'sets'))
     expect(gs.map((g) => g.ids)).toEqual([[3, 6], [1, 4], [2, 5]])
+  })
+  it('reflows a rack between 12 and 14 columns without losing tiles', () => {
+    const r = emptyRack(14)
+    r[0] = 1; r[13] = 2; r[14] = 3; r[27] = 4
+    const narrow = reflowRack(r, WIDE_COLS, COLS)
+    expect(narrow).toHaveLength(24)
+    expect(narrow.filter((x) => x !== null).sort()).toEqual([1, 2, 3, 4])
+    expect(narrow[0]).toBe(1)
+    expect(narrow[12]).toBe(3)
+    const wide = reflowRack(narrow, COLS, WIDE_COLS)
+    expect(wide).toHaveLength(28)
+    expect(wide.filter((x) => x !== null).sort()).toEqual([1, 2, 3, 4])
   })
   it('keeps every tile exactly once', () => {
     const r = autoSort(hand, 'runs').filter((x) => x !== null)

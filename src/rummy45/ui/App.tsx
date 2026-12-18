@@ -6,7 +6,9 @@ import { isJoker } from '../engine/tiles'
 import { TileView } from './TileView'
 import { RackBoard } from './Rack'
 import { TOUCH_LIFT, buzz, overRack, trackPointer } from './drag'
-import { COLS, type Rack, autoSort, emptyRack, groupsOf, syncRack } from './rackLogic'
+import { COLS, WIDE_COLS, type Rack, autoSort, emptyRack, groupsOf, reflowRack, syncRack } from './rackLogic'
+
+const LANDSCAPE_Q = '(orientation: landscape) and (max-height: 520px)'
 
 const HUMAN = 0
 const SAVE_KEY = 'rummy45:save:v1'
@@ -22,7 +24,9 @@ function loadSave(): Saved | null {
 
 export function App() {
   const [saved] = useState(loadSave)
-  const cols = COLS // 12 slots per row on every screen; tile size scales with the width
+  // 12 slots per row, 14 on landscape phones (spare slots for gaps); tile size scales with the screen.
+  const [wide, setWide] = useState(() => matchMedia(LANDSCAPE_Q).matches)
+  const cols = wide ? WIDE_COLS : COLS
   const [rules, setRules] = useState<RuleConfig>(saved?.rules ?? DEFAULT_RULES)
   const [botCount, setBotCount] = useState(saved?.botCount ?? 1)
   const [target, setTarget] = useState(saved?.target ?? 200) // play to this many points; 0 = a single round
@@ -30,7 +34,7 @@ export function App() {
   const [history, setHistory] = useState<number[][]>(saved?.history ?? [])
   const [level, setLevel] = useState<BotLevel>(saved?.level ?? 'normal')
   const [game, setGame] = useState<GameState | null>(saved?.game ?? null)
-  const [rack, setRack] = useState<Rack>(() => saved?.rack ?? emptyRack(cols)) // where the player has put each tile
+  const [rack, setRack] = useState<Rack>(() => reflowRack(saved?.rack ?? emptyRack(cols), (saved?.rack?.length ?? cols * 2) / 2, cols)) // where the player has put each tile
   const [selected, setSelected] = useState<number[]>([])
   const [error, setError] = useState('')
   const botRun = useRef(0)
@@ -40,6 +44,18 @@ export function App() {
   // A tile (or pile) being dragged, for the floating ghost and the highlighted drop zones.
   const [dragView, setDragView] = useState<{ ids: number[]; x: number; y: number; w: number; h: number; touch: boolean; target: string | null; pile?: 'stock' | 'discard' } | null>(null)
   const justDragged = useRef(false)
+  const prevCols = useRef(cols)
+  useEffect(() => {
+    const mq = matchMedia(LANDSCAPE_Q)
+    const on = () => setWide(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  // Rotating the phone re-lays the rack for the new column count.
+  useEffect(() => {
+    if (prevCols.current !== cols) setRack((r) => reflowRack(r, prevCols.current, cols))
+    prevCols.current = cols
+  }, [cols])
   const [confirmNew, setConfirmNew] = useState(false)
 
   useEffect(() => {
@@ -55,7 +71,7 @@ export function App() {
     const names = [{ name: 'You', isBot: new URLSearchParams(location.search).has('auto') /* ?auto: watch bots play */ }, ...Array.from({ length: botCount }, (_, i) => ({ name: `Bot ${i + 1}`, isBot: true }))]
     const seedParam = new URLSearchParams(location.search).get('seed') // ?seed=123 replays a deal
     setGame(newGame(names, seedParam ? +seedParam : Math.floor(Math.random() * 1e9), rules))
-    setSelected([]); setRack(emptyRack()); setError(''); setUndoStack([]); setFresh(null); setHistory([])
+    setSelected([]); setRack(emptyRack(cols)); setError(''); setUndoStack([]); setFresh(null); setHistory([])
   }
 
   // The rack always matches the hand: new tiles land after the last one, tiles you placed stay put.
