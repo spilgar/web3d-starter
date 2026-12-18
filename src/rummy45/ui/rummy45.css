@@ -190,3 +190,12 @@ body.dragging-tile { overflow: hidden; touch-action: none; user-select: none; -w
 .board .r { text-align: right; font-variant-numeric: tabular-nums; }
 .board .now { font-weight: 700; color: #a56a00; }
 .dialog .lines { margin-bottom: 12px; display: grid; gap: 2px; }
+
+/* Online lobby */
+.lobby { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lobby li { display: flex; align-items: center; gap: 8px; }
+.lobby li button { margin-left: auto; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #777; display: inline-block; }
+.dot.on { background: #4ade80; }
+.conn-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 50; background: #b45309; color: #fff; text-align: center; padding: 6px; font-size: 14px; }
+.error { color: #fca5a5; }

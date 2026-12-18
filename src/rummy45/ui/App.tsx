@@ -8,16 +8,32 @@ import { RackBoard } from './Rack'
 import { TOUCH_LIFT, buzz, overRack, trackPointer } from './drag'
 import { COLS, type Rack, autoSort, emptyRack, groupsOf, syncRack } from './rackLogic'
 
-const HUMAN = 0
-export function App() {
+/** Wiring for an online game: the server's masked game view plus ways to act on it. */
+export interface Online {
+  game: GameState
+  seat: number
+  target: number
+  history: number[][]
+  error: string
+  isHost: boolean
+  send: (move: Move) => void
+  nextRound: () => void
+  newGame: () => void
+}
+
+export function App({ online, onPlayOnline }: { online?: Online; onPlayOnline?: () => void }) {
+  const HUMAN = online ? online.seat : 0
   const cols = COLS // 12 slots per row on every screen; tile size scales with the width
   const [rules, setRules] = useState<RuleConfig>(DEFAULT_RULES)
   const [botCount, setBotCount] = useState(1)
-  const [target, setTarget] = useState(200) // play to this many points; 0 = a single round
+  const [localTarget, setTarget] = useState(200) // play to this many points; 0 = a single round
   // Points per finished round, one row per round, for the scoreboard.
-  const [history, setHistory] = useState<number[][]>([])
+  const [localHistory, setHistory] = useState<number[][]>([])
   const [level, setLevel] = useState<BotLevel>('normal')
-  const [game, setGame] = useState<GameState | null>(null)
+  const [localGame, setGame] = useState<GameState | null>(null)
+  const game = online ? online.game : localGame
+  const target = online ? online.target : localTarget
+  const history = online ? online.history : localHistory
   const [rack, setRack] = useState<Rack>(() => emptyRack(cols)) // where the player has put each tile
   const [selected, setSelected] = useState<number[]>([])
   const [error, setError] = useState('')
@@ -45,6 +61,7 @@ export function App() {
 
   const play = (move: Move, player = HUMAN): boolean => {
     if (!game) return false
+    if (online) { online.send(move); setSelected([]); setError(''); return true }
     const r = applyMove(game, player, move)
     if (!r.ok) { setError(r.error); return false }
     setError('')
@@ -72,8 +89,19 @@ export function App() {
     setSelected([]); setError(''); setFresh(null)
   }
 
+  // Online: show what the other players just did, and the server's complaints.
+  const prevGame = useRef<GameState | null>(null)
+  useEffect(() => {
+    if (!online) return
+    const prev = prevGame.current
+    if (prev && prev.round === online.game.round && prev.log.length < online.game.log.length) flash(prev, online.game, prev.current)
+    prevGame.current = online.game
+  }, [online?.game]) // eslint-disable-line
+  useEffect(() => { if (online?.error) setError(online.error) }, [online?.error])
+
   // Bots take their turns one move at a time so you can follow along.
   useEffect(() => {
+    if (online) return
     if (!game || game.phase === 'roundOver') return
     const cur = game.players[game.current]
     if (!cur.isBot) return
@@ -98,7 +126,7 @@ export function App() {
 
   // Record each finished round once.
   useEffect(() => {
-    if (game?.phase === 'roundOver' && game.result) {
+    if (!online && game?.phase === 'roundOver' && game.result) {
       const round = game.round, pts = game.result.points
       setHistory((h) => (h.length >= round ? h : [...h, pts]))
     }
@@ -139,6 +167,7 @@ export function App() {
         </label>
         <label className="check"><input type="checkbox" checked={rules.handPenalty} onChange={(e) => setRules({ ...rules, handPenalty: e.target.checked })} /> Subtract tiles left in hand</label>
         <button className="primary" onClick={start}>Deal</button>
+        {onPlayOnline && <button onClick={onPlayOnline}>Play with friends online</button>}
       </div>
     )
   }
@@ -165,6 +194,7 @@ export function App() {
 
   /** Meld every valid group on the rack, one after the other, stopping at the first the rules refuse. */
   const meldAll = () => {
+    if (online) { for (const i of validGroups) online.send({ type: 'meld', tiles: i.g.ids }); return }
     let s = game
     for (const i of validGroups) {
       const r = applyMove(s, HUMAN, { type: 'meld', tiles: i.g.ids })
@@ -266,7 +296,7 @@ export function App() {
         {game.phase !== 'roundOver' && (
           <span className={'turn-chip' + (myTurn ? ' mine' : '')}>{myTurn ? 'Your turn' : `${game.players[game.current].name}…`}</span>
         )}
-        <button onClick={() => { botRun.current++; setGame(null) }}>New game</button>
+        {(!online || online.isHost) && <button onClick={() => { botRun.current++; online ? online.newGame() : setGame(null) }}>{online ? 'Lobby' : 'New game'}</button>}
       </header>
 
       <section className="opponents">
@@ -399,8 +429,10 @@ export function App() {
                 {game.players.map((p, i) => <div key={i}><b>{p.name}:</b> {game.result!.lines[i].join(' · ') || 'No points'}</div>)}
               </div>
               {over
-                ? <button className="primary" onClick={() => { botRun.current++; setGame(null) }}>New game</button>
-                : <button className="primary" onClick={() => { setSelected([]); setUndoStack([]); setGame(deal(game)) }}>Next round</button>}
+                ? (!online || online.isHost) && <button className="primary" onClick={() => { botRun.current++; online ? online.newGame() : setGame(null) }}>{online ? 'Back to lobby' : 'New game'}</button>
+                : online
+                  ? online.isHost ? <button className="primary" onClick={() => { setSelected([]); online.nextRound() }}>Next round</button> : <div className="muted">Waiting for the host to start the next round…</div>
+                  : <button className="primary" onClick={() => { setSelected([]); setUndoStack([]); setGame(deal(game)) }}>Next round</button>}
             </div>
           </div>
         )
