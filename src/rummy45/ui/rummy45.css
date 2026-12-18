@@ -5,7 +5,8 @@ button { font: inherit; cursor: pointer; touch-action: manipulation; }
 .badge { background: #f3efe3; color: #0e3b2e; border-radius: 10px; padding: 1px 8px; font-size: 11px; margin-left: 6px; }
 
 .setup { max-width: 420px; margin: 8vh auto; display: grid; gap: 14px; padding: 0 16px; }
-.setup label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.setup label { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-width: 0; }
+.setup select { min-width: 0; max-width: 62%; }
 .setup .check { justify-content: flex-start; }
 select { font: inherit; padding: 4px 8px; }
 
@@ -197,3 +198,65 @@ body.dragging-tile { overflow: hidden; touch-action: none; user-select: none; -w
 .fan .tile { width: 28px; height: 38px; font-size: 18px; border-radius: 4px; }
 .fan .tile.dim { opacity: .55; }
 @media (max-width: 640px) { .pile.discard-zone { display: block; } .pile.discard-zone > .muted { display: block; margin: 0; } .piles { align-items: flex-start; } .fan .tile { width: 26px; height: 35px; font-size: 17px; } }
+
+/* Setup screen and small dialogs */
+.setup .intro, .setup h1 { margin: 0; }
+.dialog-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.dialog-actions button { padding: 8px 14px; border-radius: 6px; }
+
+/* Table melds: tiles with a tiny owner caption; tap a meld to add the selected tiles, drag tiles onto it, or swap a joker. */
+.meld { display: flex; flex-direction: column; gap: 2px; }
+.meld-owner { font-size: 10px; line-height: 1; opacity: .6; }
+.meld.can-add { cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255,210,77,.4); }
+.meld .swap { align-self: flex-start; margin-top: 3px; font-size: 12px; padding: 2px 8px; }
+.stock { flex: none; white-space: nowrap; }
+
+/* Dialogs never taller than the screen */
+.dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
+.table { position: relative; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+.setup { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+
+/* Phones in landscape: one fixed screen again. A slim top bar (header and bots side by side), the table
+   in the middle (piles on the left, melds on the right, each scrolling on their own), and a rack whose
+   tile size follows the screen HEIGHT so it never pushes the table off. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .table { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "head opps" "mid mid" "mine mine";
+    height: 100dvh; min-height: 0; max-width: none; gap: 4px 10px;
+    padding: max(4px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+  header { grid-area: head; gap: 8px; font-size: 14px; }
+  header button { margin-left: 8px; padding: 3px 10px; font-size: 13px; }
+  header .tile.small { width: 24px; height: 33px; font-size: 16px; border-radius: 4px; }
+  .turn-chip { display: inline-block; }
+  .opponents { grid-area: opps; justify-content: flex-end; flex-wrap: nowrap; gap: 6px; overflow: hidden; }
+  .opp { display: flex; align-items: center; gap: 8px; padding: 3px 10px; font-size: 13px; }
+  .opp .backs { display: none; }
+  .opp .muted, .opp strong { white-space: nowrap; }
+  .opp .badge { font-size: 10px; padding: 0 6px; margin-left: 4px; }
+  .toast-slot { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); min-height: 0; margin: 0; z-index: 8; pointer-events: none; }
+  .toast { padding: 3px 10px; font-size: 12px; }
+  .middle-wrap { grid-area: mid; min-height: 0; }
+  .middle { flex: 1 1 0; min-height: 0; flex-direction: row; gap: 10px; padding: 6px; overflow: hidden; }
+  .piles { flex-direction: column; align-items: flex-start; gap: 6px; width: 36%; max-width: 340px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+  .pile.discard-zone { display: block; width: 100%; }
+  .pile.discard-zone > .muted { display: inline; margin-right: 6px; }
+  .empty { padding: 2px 0; display: inline; }
+  .melds > .muted { font-size: 12px; }
+  .stock { padding: 4px 12px; font-size: 13px; }
+  .stock br { display: none; }
+  .stock b { margin-left: 6px; }
+  .melds { gap: 6px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; align-content: flex-start; }
+  .meld { padding: 4px 6px; }
+  .tile.small { width: 26px; height: 35px; font-size: 16px; border-radius: 4px; }
+  .fan .tile { width: 22px; height: 30px; font-size: 14px; }
+  .mine { grid-area: mine; padding: 4px 6px 6px; gap: 4px; }
+  .status { font-size: 13px; }
+  .status-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sorts button { min-height: 26px; padding: 0 12px; }
+  .log { display: none; }
+  .rack { --rack-pad: 5px; --row-pad: 3px; gap: 4px; --slot-w: clamp(18px, min(calc((100cqw - var(--chrome)) / var(--cols)), calc((32dvh - 34px) / 2.56)), 60px); }
+  .open-btn { bottom: 8px; padding: 8px 22px; font-size: 16px; }
+  .dialog { padding: 14px 18px; gap: 8px; }
+  .setup { max-width: 760px; margin: 2vh auto; grid-template-columns: 1fr 1fr; column-gap: 28px; row-gap: 8px; }
+  .setup h1, .setup .intro, .setup button.primary { grid-column: 1 / -1; }
+  .setup h1 { font-size: 24px; }
+}

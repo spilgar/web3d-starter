@@ -9,16 +9,28 @@ import { TOUCH_LIFT, buzz, overRack, trackPointer } from './drag'
 import { COLS, type Rack, autoSort, emptyRack, groupsOf, syncRack } from './rackLogic'
 
 const HUMAN = 0
+const SAVE_KEY = 'rummy45:save:v1'
+interface Saved { v: 1; game: GameState | null; rules: RuleConfig; botCount: number; target: number; level: BotLevel; history: number[][]; rack: Rack }
+/** The game in progress survives a reload or iOS dropping the tab. A ?seed= link always starts fresh. */
+function loadSave(): Saved | null {
+  try {
+    if (new URLSearchParams(location.search).has('seed')) return null
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as Saved | null
+    return s && s.v === 1 && (s.game === null || Array.isArray(s.game.players)) ? s : null
+  } catch { return null }
+}
+
 export function App() {
+  const [saved] = useState(loadSave)
   const cols = COLS // 12 slots per row on every screen; tile size scales with the width
-  const [rules, setRules] = useState<RuleConfig>(DEFAULT_RULES)
-  const [botCount, setBotCount] = useState(1)
-  const [target, setTarget] = useState(200) // play to this many points; 0 = a single round
+  const [rules, setRules] = useState<RuleConfig>(saved?.rules ?? DEFAULT_RULES)
+  const [botCount, setBotCount] = useState(saved?.botCount ?? 1)
+  const [target, setTarget] = useState(saved?.target ?? 200) // play to this many points; 0 = a single round
   // Points per finished round, one row per round, for the scoreboard.
-  const [history, setHistory] = useState<number[][]>([])
-  const [level, setLevel] = useState<BotLevel>('normal')
-  const [game, setGame] = useState<GameState | null>(null)
-  const [rack, setRack] = useState<Rack>(() => emptyRack(cols)) // where the player has put each tile
+  const [history, setHistory] = useState<number[][]>(saved?.history ?? [])
+  const [level, setLevel] = useState<BotLevel>(saved?.level ?? 'normal')
+  const [game, setGame] = useState<GameState | null>(saved?.game ?? null)
+  const [rack, setRack] = useState<Rack>(() => saved?.rack ?? emptyRack(cols)) // where the player has put each tile
   const [selected, setSelected] = useState<number[]>([])
   const [error, setError] = useState('')
   const botRun = useRef(0)
@@ -28,6 +40,15 @@ export function App() {
   // A tile (or pile) being dragged, for the floating ghost and the highlighted drop zones.
   const [dragView, setDragView] = useState<{ ids: number[]; x: number; y: number; w: number; h: number; touch: boolean; target: string | null; pile?: 'stock' | 'discard' } | null>(null)
   const justDragged = useRef(false)
+  const [confirmNew, setConfirmNew] = useState(false)
+
+  useEffect(() => {
+    try {
+      if (game) localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, game, rules, botCount, target, level, history, rack } satisfies Saved))
+      else localStorage.removeItem(SAVE_KEY)
+    } catch { /* private mode or full: just don't save */ }
+  }, [game, rules, botCount, target, level, history, rack])
+  const leaveGame = () => { botRun.current++; setConfirmNew(false); setUndoStack([]); setGame(null) }
   const [fresh, setFresh] = useState<{ ids: number[]; text: string; who: number; n: number } | null>(null)
 
   const start = () => {
@@ -108,7 +129,7 @@ export function App() {
     return (
       <div className="setup">
         <h1>Rummy 45</h1>
-        <p>Romanian tile rummy. Open with 45 points and a run, then meld, extend, swap jokers and close.</p>
+        <p className="intro">Romanian tile rummy. Open with 45 points and a run, then meld, extend, swap jokers and close.</p>
         <label>Opponents
           <select value={botCount} onChange={(e) => setBotCount(+e.target.value)}>
             <option value={1}>1 bot</option><option value={2}>2 bots</option><option value={3}>3 bots</option>
@@ -132,7 +153,7 @@ export function App() {
         </label>
         <label>Taking from the discard
           <select value={rules.takeDiscard} onChange={(e) => setRules({ ...rules, takeDiscard: e.target.value as RuleConfig['takeDiscard'] })}>
-            <option value="meld">Last one anytime, any after opening; must meld it</option>
+            <option value="meld">House rule: must meld it</option>
             <option value="opened">Only after you have opened</option>
             <option value="always">Anyone, no strings attached</option>
           </select>
@@ -264,7 +285,7 @@ export function App() {
     : owedDiscard ? 'You took the discard: use the highlighted tile in a meld, then discard.'
     : me.opened ? 'Meld, add, then discard.'
     : canOpen ? 'You can open!'
-    : `Open: ${game.rules.openingPoints} points${game.rules.openingNeedsRun ? ' and a run' : ''} (${openTotal} so far).`
+    : `Open: ${game.rules.openingPoints} pts${game.rules.openingNeedsRun ? ' + a run' : ''} · you have ${openTotal}`
 
   return (
     <div className="table">
@@ -275,7 +296,7 @@ export function App() {
         {game.phase !== 'roundOver' && (
           <span className={'turn-chip' + (myTurn ? ' mine' : '')}>{myTurn ? 'Your turn' : `${game.players[game.current].name}…`}</span>
         )}
-        <button onClick={() => { botRun.current++; setGame(null) }}>New game</button>
+        <button onClick={() => (game.phase === 'roundOver' ? leaveGame() : setConfirmNew(true))}>New game</button>
       </header>
 
       <section className="opponents">
@@ -327,19 +348,17 @@ export function App() {
           {game.melds.length === 0 && <div className="muted">No melds on the table yet.</div>}
           {game.melds.map((m) => {
             const hasJoker = m.slots.some((s) => isJoker(s.tile))
-            const canSwap = canAct && me.opened && selected.length === 1 && hasJoker
+            const canSwap = canAct && me.opened && selected.length === 1 && hasJoker && applyMove(game, HUMAN, { type: 'swapJoker', meldId: m.id, tile: selected[0] }).ok
+            const canAdd = canAct && me.opened && selected.length > 0
             return (
-              <div key={m.id} className={'meld' + dropState(`meld:${m.id}`)} data-drop={`meld:${m.id}`}>
+              <div key={m.id} className={'meld' + (canAdd ? ' can-add' : '') + dropState(`meld:${m.id}`)} data-drop={`meld:${m.id}`} onClick={canAdd ? () => add(m.id) : undefined}>
+                <div className="meld-owner">{game.players[m.owner].name}</div>
                 <div className="meld-tiles">
                   {m.slots.map((s) => (
                     <TileView key={s.tile.id} tile={s.tile} small fresh={isFresh(s.tile.id)} standsFor={isJoker(s.tile) ? `${s.color} ${s.num === 14 ? 1 : s.num}` : undefined} />
                   ))}
                 </div>
-                <div className="meld-actions">
-                  <span className="muted">{game.players[m.owner].name}</span>
-                  <button disabled={!canAct || !me.opened || !selected.length} onClick={() => add(m.id)}>Add</button>
-                  {hasJoker && <button disabled={!canSwap} onClick={() => swap(m.id)}>Swap joker</button>}
-                </div>
+                {canSwap && <button className="swap" onClick={(e) => { e.stopPropagation(); swap(m.id) }}>Swap joker</button>}
               </div>
             )
           })}
@@ -385,6 +404,19 @@ export function App() {
         </div>
       )}
 
+      {confirmNew && (
+        <div className="overlay" onClick={() => setConfirmNew(false)}>
+          <div className="dialog" onClick={(e) => e.stopPropagation()}>
+            <h2>Leave this game?</h2>
+            <div className="muted">Your game in progress will be lost.</div>
+            <div className="dialog-actions">
+              <button onClick={() => setConfirmNew(false)}>Keep playing</button>
+              <button className="primary" onClick={leaveGame}>New game</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {game.phase === 'roundOver' && game.result && (() => {
         const totals = game.players.map((p) => p.total)
         const top = Math.max(...totals)
@@ -418,7 +450,7 @@ export function App() {
                 {game.players.map((p, i) => <div key={i}><b>{p.name}:</b> {game.result!.lines[i].join(' · ') || 'No points'}</div>)}
               </div>
               {over
-                ? <button className="primary" onClick={() => { botRun.current++; setGame(null) }}>New game</button>
+                ? <button className="primary" onClick={leaveGame}>New game</button>
                 : <button className="primary" onClick={() => { setSelected([]); setUndoStack([]); setGame(deal(game)) }}>Next round</button>}
             </div>
           </div>
