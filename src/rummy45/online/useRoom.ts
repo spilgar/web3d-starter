@@ -61,7 +61,7 @@ export function useRoom(code: string, name: string) {
     }
     open()
     // A phone that slept comes back with a dead socket: reconnect right away.
-    const wake = () => { if (document.visibilityState === 'visible' && ws.current && ws.current.readyState > 1) { clearTimeout(timer); open() } }
+    const wake = () => { if (!closed && document.visibilityState === 'visible' && ws.current && ws.current.readyState > 1) { clearTimeout(timer); open() } }
     document.addEventListener('visibilitychange', wake)
     return () => { closed = true; clearTimeout(timer); document.removeEventListener('visibilitychange', wake); ws.current?.close() }
   }, [code])
