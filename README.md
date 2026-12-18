@@ -74,3 +74,5 @@ Friends play over WebSockets against one authoritative server, with one room per
 - A seat is reclaimed after a refresh or a dropped connection with a secret token kept in `localStorage`.
 - Locally: `cd server && npm install && npm run dev` (port 8787), then `npm run dev -- --host` in the root. "Play with friends online" appears on the deal screen. Phones on the LAN work because the page connects to the server on its own host.
 - Deploying: `cd server && npx wrangler login && npm run deploy` prints a `https://rummy45-server.<you>.workers.dev` URL. In the GitHub repo add the Actions variable `RUMMY_SERVER` = `wss://rummy45-server.<you>.workers.dev`, then re-run the Pages workflow.
+
+- Discard pile (default house rule, from Iulian): the whole pile is shown. Before you open you may take only the last discard; after opening you may take any tile except the first discarded, picking up every tile above it too. The tile you chose must go into a meld (or be added to one) that turn. Bots only ever take the last discard.
