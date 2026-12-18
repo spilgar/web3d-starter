@@ -317,3 +317,7 @@ header .help-btn + button { margin-left: 8px; }
 }
 
 @media (orientation: landscape) and (max-height: 520px) { .tip { width: 50%; } }
+@media (min-width: 641px) and (min-height: 521px) {
+  .middle > .piles { align-items: flex-start; }
+  .middle > .piles .stock { position: sticky; top: 0; z-index: 1; }
+}

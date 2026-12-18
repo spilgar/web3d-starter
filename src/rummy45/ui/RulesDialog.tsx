@@ -6,9 +6,9 @@ const SEEN_KEY = 'rummy45:tip:v1'
 export function RulesDialog({ rules, onClose }: { rules: RuleConfig; onClose: () => void }) {
   const discardRule =
     rules.takeDiscard === 'always'
-      ? 'You may take any discard, along with every tile above it.'
+      ? 'Anyone may take the last discard, with no strings attached.'
       : rules.takeDiscard === 'opened'
-        ? 'Before you open you may take only the last discard. After opening you may take any discard except the very first, along with every tile above it.'
+        ? 'Only a player who has opened may take the last discard, with no strings attached.'
         : 'Before you open you may take only the last discard. After opening you may take any discard except the very first, along with every tile above it. A tile you take must be melded that turn.'
   return (
     <div className="overlay" onClick={onClose}>
@@ -32,14 +32,14 @@ export function RulesDialog({ rules, onClose }: { rules: RuleConfig; onClose: ()
         <h3>Discard pile</h3>
         <p>{discardRule}</p>
         <h3>Ending a round</h3>
-        <p>The round ends when a player gets rid of their last tile by discarding it{rules.closeBonus ? `, which earns +${rules.closeBonus}` : ''}.</p>
+        <p>The round ends when a player gets rid of their last tile by discarding it{rules.closeBonus ? `, which earns +${rules.closeBonus}` : ''}, or when the stock runs out.</p>
         <p>
           Each player scores the face value of the tiles they melded
           {rules.trumpBonus ? `, plus ${rules.trumpBonus} for melding the twin of the face-up trump tile (the "atu")` : ''}
           {rules.handPenalty ? ', minus the face value of the tiles left in hand' : ''}
           {rules.notOpenedPenalty ? `, minus ${rules.notOpenedPenalty} if they never opened` : ''}.
         </p>
-        {rules.doubleOnAceOrJokerTrump && <p>If the trump is an ace or a joker, it's a double round and everything counts twice.</p>}
+        {rules.doubleOnAceOrJokerTrump && <p>If the trump is an ace or a joker, it's a double round: melded tiles and the bonuses count twice{rules.handPenalty ? ', but the penalty for tiles left in hand does not' : ''}.</p>}
         <div className="dialog-actions"><button className="primary" onClick={onClose}>Got it</button></div>
       </div>
     </div>
