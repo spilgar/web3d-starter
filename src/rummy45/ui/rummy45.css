@@ -53,7 +53,10 @@ header button { margin-left: auto; }
 .tile.has-stands .stands { font-size: 9px; bottom: 4px; }
 
 .mine { background: #0a2d23; border-radius: 10px; padding: 12px; display: grid; gap: 10px; }
-.status { display: flex; gap: 14px; flex-wrap: wrap; align-items: baseline; }
+.status { display: flex; gap: 14px; align-items: center; justify-content: space-between; }
+.status-text { min-width: 0; }
+.sorts { display: inline-flex; gap: 6px; flex: none; }
+.sorts button { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.08); color: inherit; }
 .error { color: #ffb3a7; }
 .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .spacer { flex: 1; }
@@ -73,7 +76,7 @@ button.primary:disabled { opacity: 0.4; cursor: default; }
 
 
 /* Rack: a wooden tray with two shelves */
-.rack { --slot-w: clamp(34px, calc((min(100vw, 1100px) - 120px) / 16), 56px); position: relative; display: grid; gap: 10px; overflow-x: auto; padding: 14px;
+.rack { --chrome: 140px; --slot-w: clamp(30px, calc((min(100vw, 1100px) - var(--chrome)) / var(--cols, 16)), 56px); position: relative; display: grid; gap: 10px; overflow-x: auto; padding: 14px;
   border-radius: 14px; background: repeating-linear-gradient(95deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 7px), linear-gradient(#8f5f31, #6a4121);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), inset 0 -5px 0 rgba(0, 0, 0, 0.28), 0 8px 16px rgba(0, 0, 0, 0.4); }
 .rack-row { display: grid; width: max-content; grid-template-rows: calc(var(--slot-w) * 1.28 + 6px) 22px; column-gap: 3px; row-gap: 2px; padding: 8px 8px 6px; border-radius: 9px;
@@ -97,30 +100,43 @@ button.primary:disabled { opacity: 0.4; cursor: default; }
 .badge-bar button { font-size: 11px; font-weight: 700; padding: 0 9px; line-height: 17px; background: #ffd34e; border: 0; border-radius: 9px; color: #2a2100; cursor: pointer; }
 .badge-bar button:hover { background: #ffe07a; }
 
-/* Phones */
+/* Phones, portrait: one fixed screen. Slim top strip, the table takes the leftover space and
+   scrolls inside itself, the rack and a one-row button bar keep their full size at the bottom. */
 @media (max-width: 640px) {
-  .table { padding: 8px; gap: 8px; min-height: 100dvh; }
-  header { gap: 10px; font-size: 14px; flex-wrap: wrap; }
-  header button { padding: 4px 10px; }
-  .opponents { gap: 8px; }
-  .opp { padding: 6px 10px; flex: 1 1 130px; }
-  .back { width: 10px; height: 16px; }
-  .middle { flex-direction: column; padding: 10px; gap: 10px; min-height: 0; }
-  .piles { gap: 14px; align-items: flex-start; }
-  .stock { padding: 8px 14px; }
-  .melds { gap: 8px; width: 100%; }
-  .meld { padding: 5px; }
-  .tile.small { width: 30px; height: 41px; font-size: 15px; border-radius: 5px; }
-  .meld-actions button { min-height: 28px; padding: 2px 10px; }
-  .mine { padding: 8px; gap: 8px; }
-  .status { font-size: 14px; gap: 4px 10px; }
-  .rack { padding: 10px; gap: 8px; }
-  .rack-row { padding: 6px 6px 4px; }
-  .actions { position: sticky; bottom: 0; z-index: 10; margin: 0 -8px -8px; padding: 8px 8px max(8px, env(safe-area-inset-bottom)); gap: 8px;
-    background: #0a2d23; border-top: 1px solid rgba(255, 255, 255, 0.12); border-radius: 0 0 10px 10px; }
-  .actions .muted { display: none; }
-  .actions button { min-height: 40px; padding: 0 14px; }
-  .counter { padding: 8px 12px; }
-  .log { min-height: 0; max-height: 3.6em; overflow: hidden; }
+  .table { display: flex; flex-direction: column; height: 100dvh; min-height: 0; padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); gap: 6px; overflow: hidden; }
+  header { flex: none; gap: 8px; font-size: 14px; }
+  header button { padding: 3px 10px; font-size: 13px; }
+  header .tile.small { width: 24px; height: 33px; font-size: 14px; border-radius: 4px; }
+  .opponents { flex: none; gap: 6px; }
+  .opp { display: flex; align-items: center; gap: 8px; padding: 5px 10px; flex: 1 1 auto; font-size: 13px; }
+  .opp .backs { display: none; }
+  .opp .muted { font-size: 12px; }
+  .middle { flex: 1 1 0; min-height: 0; overflow-y: auto; flex-direction: column; padding: 8px; gap: 8px; overscroll-behavior: contain; }
+  .piles { flex: none; gap: 12px; align-items: center; }
+  .stock { padding: 5px 12px; font-size: 13px; }
+  .stock br { display: none; }
+  .stock b { margin-left: 6px; }
+  .pile .muted { display: inline; margin-right: 6px; }
+  .pile { display: flex; align-items: center; min-width: 0; }
+  .pile .tile { width: 30px; height: 41px; font-size: 15px; border-radius: 5px; }
+  .melds { gap: 6px; width: 100%; }
+  .meld { display: flex; align-items: center; gap: 6px; padding: 5px 6px; }
+  .tile.small { width: 28px; height: 38px; font-size: 14px; border-radius: 5px; }
+  .meld-tiles { gap: 2px; flex-wrap: nowrap; }
+  .meld-actions { flex-direction: column; align-items: stretch; gap: 3px; margin: 0; }
+  .meld-actions .muted { font-size: 11px; line-height: 1; }
+  .meld-actions button { min-height: 26px; padding: 1px 8px; }
+  .mine { flex: none; min-width: 0; grid-template-columns: minmax(0, 1fr); padding: 6px 8px 8px; gap: 6px; }
+  .status { font-size: 13px; gap: 8px; }
+  .status-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sorts button { min-height: 28px; padding: 0 12px; }
+  .rack { --chrome: 86px; padding: 8px; gap: 6px; border-radius: 12px; }
+  .rack-row { padding: 5px 5px 3px; grid-template-rows: calc(var(--slot-w) * 1.28 + 6px) 20px; }
+  .actions { position: static; gap: 8px; margin: 0; padding: 0; background: none; border: 0; flex-wrap: nowrap; }
+  .actions .hint, .actions .spacer { display: none; }
+  .actions button { flex: 1 1 0; min-height: 44px; padding: 0 10px; font-size: 15px; }
+  .counter { flex: none; padding: 0 12px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .log { min-height: 0; max-height: none; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log div:not(:last-child) { display: none; }
   .dialog { padding: 16px; min-width: 0; width: calc(100vw - 32px); }
 }

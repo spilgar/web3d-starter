@@ -145,10 +145,10 @@ export function App() {
   const swap = (meldId: number) => play({ type: 'swapJoker', meldId, tile: selected[0] })
 
   const status = game.phase === 'roundOver' ? 'Round over'
-    : !myTurn ? `${game.players[game.current].name} is playing… (you can still arrange your rack)`
-    : canDraw ? 'Your turn: draw from the stock or take the discard.'
-    : me.opened ? 'Meld a group, add tiles to melds, then discard one tile.'
-    : `Line tiles up in runs and sets. Opening needs ${game.rules.openingPoints} points${game.rules.openingNeedsRun ? ' and a run' : ''}.`
+    : !myTurn ? `${game.players[game.current].name} is playing…`
+    : canDraw ? 'Your turn: draw or take the discard.'
+    : me.opened ? 'Meld, add, then discard.'
+    : `Open: ${game.rules.openingPoints} points${game.rules.openingNeedsRun ? ' and a run' : ''}.`
 
   return (
     <div className="table">
@@ -209,8 +209,11 @@ export function App() {
 
       <section className="mine">
         <div className="status">
-          <span>{status}</span>
-          {error && <span className="error">{error}</span>}
+          <span className={'status-text' + (error ? ' error' : '')}>{error || status}</span>
+          <span className="sorts">
+            <button onClick={() => setRack(autoSort(me.hand, 'runs', cols))} title="Group by colour, in number order">Colour</button>
+            <button onClick={() => setRack(autoSort(me.hand, 'sets', cols))} title="Group by number">Number</button>
+          </span>
         </div>
         <RackBoard
           rack={view}
@@ -224,9 +227,7 @@ export function App() {
           onToggle={toggle}
         />
         <div className="actions">
-          <button onClick={() => setRack(autoSort(me.hand, 'runs', cols))}>Sort by colour</button>
-          <button onClick={() => setRack(autoSort(me.hand, 'sets', cols))}>Sort by number</button>
-          <span className="muted">Drag tiles to arrange. Click one to select it.</span>
+          <span className="muted hint">Drag tiles to arrange. Click one to select it.</span>
           <span className="spacer" />
           {canAct && !me.opened && (
             <>

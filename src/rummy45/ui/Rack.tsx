@@ -168,7 +168,7 @@ export function RackBoard({ rack, tiles, selected, groups, badgeFor, canSelect, 
   const groupsByRow = (r: number) => groups.filter((g) => g.row === r)
 
   return (
-    <div className="rack" data-testid="rack" ref={boardRef}>
+    <div className="rack" data-testid="rack" ref={boardRef} style={{ '--cols': cols } as React.CSSProperties}>
       {Array.from({ length: rows }, (_, r) => (
         <div className="rack-row" key={r} style={{ gridTemplateColumns: `repeat(${cols}, var(--slot-w))` }}>
           {Array.from({ length: cols }, (_, c) => {
