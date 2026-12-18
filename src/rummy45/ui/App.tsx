@@ -7,8 +7,10 @@ import { TileView } from './TileView'
 import { RackBoard } from './Rack'
 import { TOUCH_LIFT, buzz, overRack, trackPointer } from './drag'
 import { COLS, WIDE_COLS, type Rack, autoSort, emptyRack, groupsOf, reflowRack, syncRack } from './rackLogic'
+import { RulesDialog, FirstRunTip } from './RulesDialog'
 
-const LANDSCAPE_Q = '(orientation: landscape) and (max-height: 520px)'
+// Phones in landscape and desktop-sized windows have room for 14 slots per rack row.
+const LANDSCAPE_Q = '(orientation: landscape) and (max-height: 520px), (min-width: 900px)'
 
 /** Wiring for an online game: the server's masked game view plus ways to act on it. */
 export interface Online {
@@ -109,6 +111,7 @@ export function App({ online, onPlayOnline }: { online?: Online; onPlayOnline?: 
     if (from !== cols) { setRack((r) => reflowRack(r, from, cols)); setLayoutCols(cols) }
   }, [cols])
   const [confirmNew, setConfirmNew] = useState(false)
+  const [showRules, setShowRules] = useState(false)
 
   useEffect(() => {
     if (online) return
@@ -210,7 +213,7 @@ export function App({ online, onPlayOnline }: { online?: Online; onPlayOnline?: 
   if (!game || !me) {
     return (
       <div className="setup">
-        <h1>Rummy 45</h1>
+        <h1>Rummy 45 <button className="help-btn" onClick={() => setShowRules(true)} aria-label="Rules">?</button></h1>
         <p className="intro">Romanian tile rummy. Open with 45 points and a run, then meld, extend, swap jokers and close.</p>
         <label>Opponents
           <select value={botCount} onChange={(e) => setBotCount(+e.target.value)}>
@@ -243,6 +246,7 @@ export function App({ online, onPlayOnline }: { online?: Online; onPlayOnline?: 
         <label className="check"><input type="checkbox" checked={rules.handPenalty} onChange={(e) => setRules({ ...rules, handPenalty: e.target.checked })} /> Subtract tiles left in hand</label>
         <button className="primary" onClick={start}>Deal</button>
         {onPlayOnline && <button onClick={onPlayOnline}>Play with friends online</button>}
+        {showRules && <RulesDialog rules={rules} onClose={() => setShowRules(false)} />}
       </div>
     )
   }
@@ -380,6 +384,7 @@ export function App({ online, onPlayOnline }: { online?: Online; onPlayOnline?: 
         {game.phase !== 'roundOver' && (
           <span className={'turn-chip' + (myTurn ? ' yours' : '')}>{myTurn ? 'Your turn' : `${game.players[game.current].name}…`}</span>
         )}
+        <button className="help-btn" onClick={() => setShowRules(true)} aria-label="Rules">?</button>
         {(!online || online.isHost) && <button onClick={() => (game.phase === 'roundOver' ? leaveGame() : setConfirmNew(true))}>{online ? 'Lobby' : 'New game'}</button>}
       </header>
 
@@ -396,6 +401,7 @@ export function App({ online, onPlayOnline }: { online?: Online; onPlayOnline?: 
       <div className="toast-slot">{fresh && fresh.who !== HUMAN && <div key={fresh.n} className="toast">{fresh.text}</div>}</div>
 
       <div className="middle-wrap">
+      <FirstRunTip rules={game.rules} onRules={() => setShowRules(true)} />
       <section className={'middle' + dropState('table')} data-drop="table">
         <div className="piles" ref={pilesRef}>
           <button
@@ -494,6 +500,8 @@ export function App({ online, onPlayOnline }: { online?: Online; onPlayOnline?: 
           {dragView.ids.length > 1 && <span className="ghost-count">{dragView.ids.length}</span>}
         </div>
       )}
+
+      {showRules && <RulesDialog rules={game.rules} onClose={() => setShowRules(false)} />}
 
       {confirmNew && (
         <div className="overlay" onClick={() => setConfirmNew(false)}>
