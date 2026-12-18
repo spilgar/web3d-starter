@@ -1,28 +1,19 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { DEFAULT_RULES, type GameState, type Move, type RuleConfig, applyMove, deal, newGame } from '../engine/game'
 import { arrangeTiles, openingValue } from '../engine/melds'
 import { planTurn } from '../engine/bot'
 import { isJoker } from '../engine/tiles'
 import { TileView } from './TileView'
 import { RackBoard, type GroupBadge } from './Rack'
-import { type Group, type Rack, autoSort, emptyRack, groupsOf, syncRack } from './rackLogic'
+import { COLS, type Group, type Rack, autoSort, emptyRack, groupsOf, syncRack } from './rackLogic'
 
 const HUMAN = 0
-const narrowQuery = '(max-width: 640px)'
-const subscribeNarrow = (cb: () => void) => {
-  const mq = window.matchMedia(narrowQuery)
-  mq.addEventListener('change', cb)
-  return () => mq.removeEventListener('change', cb)
-}
-
 export function App() {
-  // Phones get 8 columns x 4 rows (same 32 slots) so the whole hand fits without scrolling.
-  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(narrowQuery).matches)
-  const cols = narrow ? 8 : 16
+  const cols = COLS // 12 slots per row on every screen; tile size scales with the width
   const [rules, setRules] = useState<RuleConfig>(DEFAULT_RULES)
   const [botCount, setBotCount] = useState(1)
   const [game, setGame] = useState<GameState | null>(null)
-  const [rack, setRack] = useState<Rack>(emptyRack) // where the player has put each tile
+  const [rack, setRack] = useState<Rack>(() => emptyRack(cols)) // where the player has put each tile
   const [selected, setSelected] = useState<number[]>([])
   const [error, setError] = useState('')
   const botRun = useRef(0)
@@ -39,13 +30,6 @@ export function App() {
   const tileMap = useMemo(() => new Map((me?.hand ?? []).map((t) => [t.id, t])), [me])
   const view = useMemo(() => syncRack(rack, (me?.hand ?? []).map((t) => t.id)), [rack, me])
   const groups = useMemo(() => groupsOf(view, cols), [view, cols])
-  // The board is re-laid out when the screen switches between wide and narrow.
-  const colsSeen = useRef(cols)
-  useEffect(() => {
-    if (colsSeen.current === cols) return
-    colsSeen.current = cols
-    if (me) setRack(autoSort(me.hand, 'runs', cols))
-  }, [cols]) // eslint-disable-line
 
   const play = (move: Move, player = HUMAN): boolean => {
     if (!game) return false

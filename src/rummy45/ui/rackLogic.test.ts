@@ -19,8 +19,9 @@ describe('syncRack', () => {
     expect(r[6]).toBe(4) // after the last tile, not in the gap
   })
   it('falls back to any free slot when the end is full', () => {
-    const full = emptyRack().map((_, i) => (i >= 30 ? 100 + i : null))
-    const r = syncRack(full, [130, 131, 7])
+    const n = emptyRack().length
+    const full = emptyRack().map((_, i) => (i >= n - 2 ? 100 + i : null))
+    const r = syncRack(full, [100 + n - 2, 100 + n - 1, 7])
     expect(r.filter((x) => x === 7)).toHaveLength(1)
     expect(r.indexOf(7)).toBe(0)
   })
@@ -122,13 +123,13 @@ describe('narrow layout (8 columns)', () => {
 
 describe('autoSort', () => {
   const hand = [tile(1, 'blue', 5), tile(2, 'red', 7), tile(3, 'red', 3), tile(4, 'blue', 5), tile(5, null, null), tile(6, 'red', 4)]
-  it('groups by colour with gaps for runs, jokers last', () => {
+  it('puts a colour family that could be a run apart; loose tiles stay together, jokers last', () => {
     const gs = groupsOf(autoSort(hand, 'runs'))
-    expect(gs.map((g) => g.ids)).toEqual([[3, 6, 2], [1, 4], [5]])
+    expect(gs.map((g) => g.ids)).toEqual([[3, 6, 2], [1, 4, 5]])
   })
-  it('groups by number for sets', () => {
+  it('keeps pairs of the same number apart for sets', () => {
     const gs = groupsOf(autoSort(hand, 'sets'))
-    expect(gs.map((g) => g.ids)).toEqual([[3], [6], [1, 4], [2], [5]])
+    expect(gs.map((g) => g.ids)).toEqual([[3, 6], [1, 4], [2, 5]])
   })
   it('keeps every tile exactly once', () => {
     const r = autoSort(hand, 'runs').filter((x) => x !== null)
@@ -139,5 +140,29 @@ describe('autoSort', () => {
     const gs = groupsOf(autoSort(many, 'runs'))
     expect(gs.map((g) => g.ids.length)).toEqual([10, 10])
     expect(gs[1].row).toBe(1)
+  })
+  it('makes exactly two rows for the column count', () => {
+    expect(emptyRack(12)).toHaveLength(24)
+    expect(emptyRack()).toHaveLength(24) // 2 rows of the default 12
+  })
+  it('fits any 15-tile hand in two rows of 12 (500 random deals, both sort modes)', () => {
+    let seed = 7
+    const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
+    const deck: Tile[] = []
+    let id = 0
+    for (let copy = 0; copy < 2; copy++)
+      for (const color of ['red', 'yellow', 'blue', 'black'] as const)
+        for (let num = 1; num <= 13; num++) deck.push(tile(id++, color, num))
+    deck.push(tile(id++, null, null), tile(id++, null, null))
+    for (let n = 0; n < 500; n++) {
+      const d = deck.slice()
+      for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [d[i], d[j]] = [d[j], d[i]] }
+      const hand = d.slice(0, 15)
+      for (const mode of ['runs', 'sets'] as const) {
+        const r = autoSort(hand, mode, 12)
+        expect(r).toHaveLength(24) // nothing spilled into a third row
+        expect(r.filter((x) => x !== null).sort()).toEqual(hand.map((x) => x.id).sort())
+      }
+    }
   })
 })

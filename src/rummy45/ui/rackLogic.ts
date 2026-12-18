@@ -4,15 +4,17 @@
 
 import { COLORS, type Tile, isJoker } from '../engine/tiles'
 
-/** Slots are laid out in rows of `cols`. Wide screens use 16 columns x 2 rows, phones 8 x 4. */
-export const COLS = 16
+/**
+ * The rack is always 2 rows of 12 slots on every screen; only the tile size changes.
+ * A hand is at most 15 tiles, so 24 slots leave room for the gaps between groups.
+ */
+export const COLS = 12
 export const ROWS = 2
-export const SLOTS = COLS * ROWS
 
 /** Tile ids by slot, or null for an empty slot. Slot i sits in row floor(i / COLS). */
 export type Rack = (number | null)[]
 
-export const emptyRack = (): Rack => Array<number | null>(SLOTS).fill(null)
+export const emptyRack = (cols = COLS): Rack => Array<number | null>(cols * ROWS).fill(null)
 
 /**
  * Make the rack match the hand: tiles that left the hand are removed, new tiles
@@ -122,9 +124,10 @@ export function groupsOf(rack: Rack, cols = COLS): Group[] {
 export type SortMode = 'runs' | 'sets'
 
 /**
- * Sort the whole hand and lay it out with a gap between families: by colour then
- * number for runs, by number then colour for sets. Jokers go last. A family is
- * never split across two rows.
+ * Sort the whole hand and lay it out with a gap between the families that could become a
+ * meld: by colour then number for runs, by number then colour for sets. Jokers go last.
+ * Loose tiles that cannot form anything on their own sit together without gaps, so a hand
+ * of 15 always fits in two rows. A family that could be a meld is never split across rows.
  */
 export function autoSort(tiles: Tile[], mode: SortMode, cols = COLS): Rack {
   const colorIdx = (t: Tile) => COLORS.indexOf(t.color!)
@@ -141,19 +144,37 @@ export function autoSort(tiles: Tile[], mode: SortMode, cols = COLS): Rack {
     if (last && familyOf(last[0]) === familyOf(t)) last.push(t)
     else families.push([t])
   }
-
-  const rack = emptyRack()
-  let pos = 0
-  for (const fam of families) {
-    const col = pos % cols
-    // Start a family on the next row if it would be split by the end of this one.
-    if (col > 0 && col + fam.length > cols) pos += cols - col
-    for (const t of fam) {
-      if (pos >= rack.length) rack.push(null)
-      // A very long family may still wrap; that is fine, it just becomes two groups.
-      rack[pos++] = t.id
+  // Try the roomiest layout first and fall back to denser ones until everything fits in two rows.
+  // A run needs 3 tiles of a colour; a set needs 2 of a number plus one more to come.
+  const attempts = [
+    { minGroup: mode === 'runs' ? 3 : 2, pad: true },
+    { minGroup: 3, pad: true },
+    { minGroup: 3, pad: false },
+    { minGroup: Infinity, pad: false }, // no gaps at all: always fits
+  ]
+  const layout = (minGroup: number, pad: boolean): Rack | null => {
+    const rack = emptyRack(cols)
+    const big = (f: Tile[]) => f.length >= minGroup
+    let pos = 0
+    for (let i = 0; i < families.length; i++) {
+      const fam = families[i]
+      const col = pos % cols
+      if (pad && big(fam) && col > 0 && col + fam.length > cols) pos += cols - col
+      for (const t of fam) {
+        if (pos >= rack.length) return null
+        rack[pos++] = t.id
+      }
+      const next = families[i + 1]
+      if (next && (big(fam) || big(next))) pos++ // gap
     }
-    pos++ // gap
+    return rack
   }
+  for (const a of attempts) {
+    const r = layout(a.minGroup, a.pad)
+    if (r) return r
+  }
+  // More tiles than slots (cannot happen with a legal hand): keep them all, in extra slots.
+  const rack = emptyRack(cols)
+  sorted.forEach((t, i) => { rack[i] = t.id })
   return rack
 }

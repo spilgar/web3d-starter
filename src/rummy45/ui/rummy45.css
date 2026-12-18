@@ -75,17 +75,25 @@ button.primary:disabled { opacity: 0.4; cursor: default; }
 
 
 
-/* Rack: a wooden tray with two shelves */
-.rack { --chrome: 140px; --slot-w: clamp(30px, calc((min(100vw, 1100px) - var(--chrome)) / var(--cols, 16)), 56px); position: relative; display: grid; gap: 10px; overflow-x: auto; padding: 14px;
+/* Rack: a wooden tray with two shelves. Always 12 slots per row; tile size is fluid:
+   a slot is (container width - fixed chrome) / 12, so tiles shrink and grow with the screen.
+   The wrapper is the size container; narrow containers switch to the compact style. */
+.rack-wrap { container: rack / inline-size; width: 100%; }
+.rack { --cols: 12; --rack-pad: clamp(6px, 2.2cqw, 14px); --row-pad: clamp(4px, 1.2cqw, 8px); --col-gap: clamp(2px, 0.5cqw, 3px); --tile-gap: clamp(2px, 0.6cqw, 4px);
+  --chrome: calc(2 * var(--rack-pad) + 2 * var(--row-pad) + (var(--cols) - 1) * var(--col-gap));
+  --slot-w: clamp(18px, calc((100cqw - var(--chrome)) / var(--cols)), 60px);
+  /* Narrow tiles are made a little taller so the numbers stay big: 1.28 x width when roomy, up to ~1.55 x when tight. */
+  --tile-h: calc(var(--slot-w) * 1.28 + clamp(0px, calc((44px - var(--slot-w)) * 0.3), 8px));
+  position: relative; display: grid; gap: clamp(5px, 1.6cqw, 10px); width: fit-content; max-width: 100%; margin-inline: auto; overflow-x: auto; padding: var(--rack-pad);
   border-radius: 14px; background: repeating-linear-gradient(95deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 7px), linear-gradient(#8f5f31, #6a4121);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), inset 0 -5px 0 rgba(0, 0, 0, 0.28), 0 8px 16px rgba(0, 0, 0, 0.4); }
-.rack-row { display: grid; width: max-content; grid-template-rows: calc(var(--slot-w) * 1.28 + 6px) 22px; column-gap: 3px; row-gap: 2px; padding: 8px 8px 6px; border-radius: 9px;
+.rack-row { display: grid; width: max-content; grid-template-rows: calc(var(--tile-h) + 6px) 22px; column-gap: var(--col-gap); row-gap: 2px; padding: calc(var(--row-pad) + 1px) var(--row-pad) calc(var(--row-pad) - 1px); border-radius: 9px;
   background: rgba(0, 0, 0, 0.26); box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.12); }
-.slot { height: calc(var(--slot-w) * 1.28 + 6px); border-radius: 7px; display: grid; place-items: center; background: rgba(0, 0, 0, 0.16); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45); transition: background 0.1s; }
+.slot { height: calc(var(--tile-h) + 6px); border-radius: 7px; display: grid; place-items: center; background: rgba(0, 0, 0, 0.16); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45); transition: background 0.1s; }
 .slot.filled { background: transparent; box-shadow: none; }
 .slot.over { background: rgba(255, 211, 78, 0.35); box-shadow: inset 0 0 0 2px #ffd34e; }
 .slot.over.bad { background: rgba(214, 80, 60, 0.4); box-shadow: inset 0 0 0 2px #e0644c; }
-.rack .tile { width: calc(var(--slot-w) - 4px); height: calc(var(--slot-w) * 1.28); font-size: calc(var(--slot-w) * 0.5); border-radius: calc(var(--slot-w) * 0.15); }
+.rack .tile { width: calc(var(--slot-w) - var(--tile-gap)); height: var(--tile-h); font-size: calc(var(--slot-w) * 0.5); border-radius: calc(var(--slot-w) * 0.15); }
 .rack-tile { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .rack-tile.dragging { opacity: 0.3; }
 .rack-tile .tile { pointer-events: none; }
@@ -100,10 +108,22 @@ button.primary:disabled { opacity: 0.4; cursor: default; }
 .badge-bar button { font-size: 11px; font-weight: 700; padding: 0 9px; line-height: 17px; background: #ffd34e; border: 0; border-radius: 9px; color: #2a2100; cursor: pointer; }
 .badge-bar button:hover { background: #ffe07a; }
 
+/* Compact rack: only cosmetic details change in narrow containers; sizes and spacing are fluid above. */
+@container rack (max-width: 560px) {
+  .rack { border-radius: 12px; }
+  .rack .tile { font-size: calc(var(--slot-w) * 0.52); border-radius: 4px; box-shadow: inset 0 0 0 1px #d6c9a4, inset 0 2px 0 #fff, 0 2px 0 #b3a47a, 0 3px 4px rgba(0, 0, 0, 0.35); }
+  .rack .tile .pip { width: 0.22em; height: 0.22em; }
+  .rack-row { grid-template-rows: calc(var(--tile-h) + 6px) 20px; }
+  .slot { border-radius: 5px; }
+  .badge-bar { font-size: 10.5px; gap: 3px; padding: 0 2px; }
+  .badge-bar .grip { display: none; }
+  .badge-bar button { padding: 0 6px; font-size: 10.5px; line-height: 16px; }
+}
+
 /* Phones, portrait: one fixed screen. Slim top strip, the table takes the leftover space and
    scrolls inside itself, the rack and a one-row button bar keep their full size at the bottom. */
 @media (max-width: 640px) {
-  .table { display: flex; flex-direction: column; height: 100dvh; min-height: 0; padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); gap: 6px; overflow: hidden; }
+  .table { display: flex; flex-direction: column; height: 100dvh; min-height: 0; padding: 6px max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); gap: 6px; overflow: hidden; }
   header { flex: none; gap: 8px; font-size: 14px; }
   header button { padding: 3px 10px; font-size: 13px; }
   header .tile.small { width: 24px; height: 33px; font-size: 14px; border-radius: 4px; }
@@ -126,12 +146,10 @@ button.primary:disabled { opacity: 0.4; cursor: default; }
   .meld-actions { flex-direction: column; align-items: stretch; gap: 3px; margin: 0; }
   .meld-actions .muted { font-size: 11px; line-height: 1; }
   .meld-actions button { min-height: 26px; padding: 1px 8px; }
-  .mine { flex: none; min-width: 0; grid-template-columns: minmax(0, 1fr); padding: 6px 8px 8px; gap: 6px; }
+  .mine { flex: none; min-width: 0; grid-template-columns: minmax(0, 1fr); padding: 6px; gap: 6px; }
   .status { font-size: 13px; gap: 8px; }
   .status-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sorts button { min-height: 28px; padding: 0 12px; }
-  .rack { --chrome: 86px; padding: 8px; gap: 6px; border-radius: 12px; }
-  .rack-row { padding: 5px 5px 3px; grid-template-rows: calc(var(--slot-w) * 1.28 + 6px) 20px; }
   .actions { position: static; gap: 8px; margin: 0; padding: 0; background: none; border: 0; flex-wrap: nowrap; }
   .actions .hint, .actions .spacer { display: none; }
   .actions button { flex: 1 1 0; min-height: 44px; padding: 0 10px; font-size: 15px; }

@@ -168,6 +168,7 @@ export function RackBoard({ rack, tiles, selected, groups, badgeFor, canSelect, 
   const groupsByRow = (r: number) => groups.filter((g) => g.row === r)
 
   return (
+    <div className="rack-wrap">
     <div className="rack" data-testid="rack" ref={boardRef} style={{ '--cols': cols } as React.CSSProperties}>
       {Array.from({ length: rows }, (_, r) => (
         <div className="rack-row" key={r} style={{ gridTemplateColumns: `repeat(${cols}, var(--slot-w))` }}>
@@ -225,6 +226,7 @@ export function RackBoard({ rack, tiles, selected, groups, badgeFor, canSelect, 
           {dragTiles.map((t) => t && <TileView key={t.id} tile={t} onClick={() => {}} />)}
         </div>
       )}
+    </div>
     </div>
   )
 }
