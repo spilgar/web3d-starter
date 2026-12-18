@@ -37,7 +37,7 @@ function Room({ code, name, leave }: { code: string; name: string; leave: () => 
       <>
         {banner}
         <App online={{
-          game: view.game, seat: view.seat, target: view.target, history: view.history, error, isHost,
+          game: view.game, seat: view.seat, target: view.target, history: view.history, error, isHost, connected: view.lobby.map((l) => l.connected), code,
           send: (move) => send({ type: 'move', move }),
           nextRound: () => send({ type: 'nextRound' }),
           newGame: () => send({ type: 'newGame' }),

@@ -45,7 +45,9 @@ export function useRoom(code: string, name: string) {
         const m = JSON.parse(e.data) as ServerMsg
         if (m.type === 'welcome') { localStorage.setItem(tokenKey, m.token); setConn('open'); setFatal('') }
         else if (m.type === 'state') { setView(m); setError('') }
-        else if (m.type === 'error') {
+        else if (m.type === 'error' && m.message === 'You were removed from the room.') {
+          closed = true; localStorage.removeItem(tokenKey); setFatal(m.message); s.close()
+        } else if (m.type === 'error') {
           // Before we have a seat, an error means we can't join this room.
           if (!localStorage.getItem(tokenKey)) setFatal(m.message)
           setError(m.message)

@@ -206,3 +206,4 @@ body.dragging-tile { overflow: hidden; touch-action: none; user-select: none; -w
 .fan .tile { width: 28px; height: 38px; font-size: 18px; border-radius: 4px; }
 .fan .tile.dim { opacity: .55; }
 @media (max-width: 640px) { .pile.discard-zone { display: block; } .pile.discard-zone > .muted { display: block; margin: 0; } .piles { align-items: flex-start; } .fan .tile { width: 26px; height: 35px; font-size: 17px; } }
+.badge.offline { background: #b45309; color: #fff; }

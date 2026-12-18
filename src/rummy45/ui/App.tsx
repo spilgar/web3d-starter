@@ -16,9 +16,22 @@ export interface Online {
   history: number[][]
   error: string
   isHost: boolean
+  /** Per seat: is that player's connection up? */
+  connected: boolean[]
+  /** Used to remember your rack layout across a refresh. */
+  code: string
   send: (move: Move) => void
   nextRound: () => void
   newGame: () => void
+}
+
+const rackKey = (code: string) => `rummy45:rack:${code}`
+function loadRack(code: string | undefined, cols: number): Rack {
+  try {
+    const r = code && JSON.parse(localStorage.getItem(rackKey(code)) ?? 'null')
+    if (Array.isArray(r) && r.length === emptyRack(cols).length) return r
+  } catch { /* ignore */ }
+  return emptyRack(cols)
 }
 
 export function App({ online, onPlayOnline }: { online?: Online; onPlayOnline?: () => void }) {
@@ -34,7 +47,7 @@ export function App({ online, onPlayOnline }: { online?: Online; onPlayOnline?: 
   const game = online ? online.game : localGame
   const target = online ? online.target : localTarget
   const history = online ? online.history : localHistory
-  const [rack, setRack] = useState<Rack>(() => emptyRack(cols)) // where the player has put each tile
+  const [rack, setRack] = useState<Rack>(() => loadRack(online?.code, cols)) // where the player has put each tile
   const [selected, setSelected] = useState<number[]>([])
   const [error, setError] = useState('')
   const botRun = useRef(0)
@@ -57,6 +70,8 @@ export function App({ online, onPlayOnline }: { online?: Online; onPlayOnline?: 
   const me = game?.players[HUMAN]
   const tileMap = useMemo(() => new Map((me?.hand ?? []).map((t) => [t.id, t])), [me])
   const view = useMemo(() => syncRack(rack, (me?.hand ?? []).map((t) => t.id)), [rack, me])
+  // Online: remember where you put your tiles, so a refresh keeps your arrangement.
+  useEffect(() => { if (online) localStorage.setItem(rackKey(online.code), JSON.stringify(view)) }, [view]) // eslint-disable-line
   const groups = useMemo(() => groupsOf(view, cols), [view, cols])
 
   const play = (move: Move, player = HUMAN): boolean => {
@@ -305,13 +320,13 @@ export function App({ online, onPlayOnline }: { online?: Online; onPlayOnline?: 
         {game.phase !== 'roundOver' && (
           <span className={'turn-chip' + (myTurn ? ' mine' : '')}>{myTurn ? 'Your turn' : `${game.players[game.current].name}…`}</span>
         )}
-        {(!online || online.isHost) && <button onClick={() => { botRun.current++; online ? online.newGame() : setGame(null) }}>{online ? 'Lobby' : 'New game'}</button>}
+        {(!online || online.isHost) && <button onClick={() => { if (online && !confirm('End this game for everyone and go back to the lobby?')) return; botRun.current++; online ? online.newGame() : setGame(null) }}>{online ? 'Lobby' : 'New game'}</button>}
       </header>
 
       <section className="opponents">
         {game.players.map((p, i) => i === HUMAN ? null : (
           <div key={i} className={'opp' + (game.current === i && game.phase !== 'roundOver' ? ' active' : '')}>
-            <div><strong>{p.name}</strong> {p.opened && <span className="badge">opened</span>}</div>
+            <div><strong>{p.name}</strong> {online && !online.connected[i] && !p.isBot && <span className="badge offline">offline</span>} {p.opened && <span className="badge">opened</span>}</div>
             <div className="backs">{p.hand.map((t) => <span key={t.id} className="back" />)}</div>
             <div className="muted">{p.hand.length} tiles · {p.total} pts</div>
           </div>

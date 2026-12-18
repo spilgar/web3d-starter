@@ -31,13 +31,19 @@ export class RoomDO extends DurableObject {
     return new Response(null, { status: 101, webSocket: pair[0] })
   }
 
+  /** The seat a socket belongs to right now. Seats can shift when someone is removed, so we keep the token, not the index. */
+  private seatFor(ws: WebSocket): number {
+    const a = ws.deserializeAttachment() as { token: string } | null
+    return a ? this.room!.seatOf(a.token) : -1
+  }
+
   /** Seats that currently have an open socket. */
   private connected(except?: WebSocket): boolean[] {
     const out: boolean[] = []
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue
-      const a = ws.deserializeAttachment() as { seat: number } | null
-      if (a) out[a.seat] = true
+      const seat = this.seatFor(ws)
+      if (seat >= 0) out[seat] = true
     }
     return out
   }
@@ -48,8 +54,16 @@ export class RoomDO extends DurableObject {
     const conn = this.connected(except)
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue
-      const a = ws.deserializeAttachment() as { seat: number } | null
-      if (a) ws.send(JSON.stringify(room.viewFor(a.seat, conn)))
+      const a = ws.deserializeAttachment() as { token: string } | null
+      if (!a) continue
+      const seat = room.seatOf(a.token)
+      if (seat < 0) { // removed by the host
+        ws.send(JSON.stringify({ type: 'error', message: 'You were removed from the room.' }))
+        ws.serializeAttachment(null)
+        ws.close(4000, 'removed')
+        continue
+      }
+      ws.send(JSON.stringify(room.viewFor(seat, conn)))
     }
   }
 
@@ -64,17 +78,17 @@ export class RoomDO extends DurableObject {
     let msg: ClientMsg
     try { msg = JSON.parse(typeof raw === 'string' ? raw : new TextDecoder().decode(raw)) } catch { return }
     const fail = (message: string) => ws.send(JSON.stringify({ type: 'error', message }))
-    const att = ws.deserializeAttachment() as { seat: number } | null
+    const att = this.seatFor(ws)
 
     if (msg.type === 'join') {
       const r = room.join(String(msg.name ?? ''), typeof msg.token === 'string' ? msg.token : undefined)
       if ('error' in r) return fail(r.error)
-      ws.serializeAttachment({ seat: r.seat })
+      ws.serializeAttachment({ token: r.token })
       ws.send(JSON.stringify({ type: 'welcome', token: r.token, seat: r.seat, code: room.data.code }))
       return this.afterChange()
     }
-    if (!att) return fail('Join first.')
-    const err = room.handle(att.seat, msg)
+    if (att < 0) return fail('Join first.')
+    const err = room.handle(att, msg)
     if (err) return fail(err)
     return this.afterChange()
   }
