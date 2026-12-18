@@ -338,11 +338,11 @@ export function App() {
       </header>
 
       <section className="opponents">
-        {game.players.map((p, i) => i === HUMAN ? null : (
-          <div key={i} className={'opp' + (game.current === i && game.phase !== 'roundOver' ? ' active' : '')}>
+        {game.players.map((p, i) => (
+          <div key={i} className={'opp' + (i === HUMAN ? ' me' : '') + (game.current === i && game.phase !== 'roundOver' ? ' active' : '')}>
             <div><strong>{p.name}</strong> {p.opened && <span className="badge">opened</span>}</div>
-            <div className="backs">{p.hand.map((t) => <span key={t.id} className="back" />)}</div>
-            <div className="muted">{p.hand.length} tiles · {p.total} pts</div>
+            {i !== HUMAN && <div className="backs">{p.hand.map((t) => <span key={t.id} className="back" />)}</div>}
+            <div className="muted">{p.hand.length}<span className="tw"> tiles</span> · <b>{p.total}</b> pts</div>
           </div>
         ))}
       </section>

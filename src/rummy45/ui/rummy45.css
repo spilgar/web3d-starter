@@ -18,6 +18,8 @@ header button { margin-left: auto; }
 .opponents { display: flex; gap: 12px; flex-wrap: wrap; }
 .opp { background: #0a2d23; border-radius: 8px; padding: 8px 12px; border: 2px solid transparent; }
 .opp.active { border-color: #ffd34e; }
+.opp.me { background: #12483a; }
+.opp .muted b { color: #fff; }
 .backs { display: flex; margin: 6px 0; }
 .back { width: 14px; height: 22px; background: #c9b27c; border: 1px solid #8a7640; border-radius: 3px; margin-right: -4px; }
 
@@ -230,6 +232,7 @@ body.dragging-tile { overflow: hidden; touch-action: none; user-select: none; -w
   .opponents { grid-area: opps; justify-content: flex-end; flex-wrap: nowrap; gap: 6px; overflow: hidden; }
   .opp { display: flex; align-items: center; gap: 8px; padding: 3px 10px; font-size: 13px; }
   .opp .backs { display: none; }
+  .opp .tw { display: none; }
   .opp .muted, .opp strong { white-space: nowrap; }
   .opp .badge { font-size: 10px; padding: 0 6px; margin-left: 4px; }
   .toast-slot { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); min-height: 0; margin: 0; z-index: 8; pointer-events: none; }
