@@ -166,8 +166,9 @@ button.primary:disabled { opacity: 0.4; cursor: default; }
 body.dragging-tile { overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .rack-tile, .stock, .pile .tile, .drag-ghost { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .stock, .discard-zone .tile.clickable { touch-action: none; }
-.drag-ghost.touch .tile { transform: scale(1.2); }
-.drag-ghost .ghost-back { width: 44px; height: 60px; border-radius: 8px; background: #c9b27c; border: 2px solid #8a7640; }
+.drag-ghost .tile, .drag-ghost .ghost-back { width: var(--gw); height: var(--gh); font-size: calc(var(--gh) * 0.5); transform: none; }
+.drag-ghost.touch .tile { transform: none; }
+.drag-ghost .ghost-back { width: 34px; height: 46px; border-radius: 8px; background: #c9b27c; border: 2px solid #8a7640; }
 .drag-ghost .ghost-count { position: absolute; top: -10px; right: -10px; background: #ffd24d; color: #2a2208; border-radius: 999px; min-width: 22px; height: 22px; display: grid; place-items: center; font: 700 13px system-ui; }
 .drop-cand { outline: 2px dashed rgba(255, 210, 77, .45); outline-offset: 2px; transition: background .12s, outline-color .12s; }
 .drop-ok { outline: 3px solid #49c985; background: rgba(73, 201, 133, .22); }

@@ -2,7 +2,7 @@
 // Pointer events cover mouse, touch and pen with one code path.
 
 /** How far above a finger the dragged tile floats, so the finger never hides it. */
-export const TOUCH_LIFT = 58
+export const TOUCH_LIFT = 46
 /** Fingers wobble more than mice: a press only becomes a drag after this many pixels. */
 export const threshold = (e: { pointerType: string }) => (e.pointerType === 'mouse' ? 5 : 9)
 

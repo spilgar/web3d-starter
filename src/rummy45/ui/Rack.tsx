@@ -20,7 +20,7 @@ interface Props {
   onChange: (next: RackSlots) => void
   onToggle: (id: number) => void
   /** Called while a tile is dragged (x, y = where the tile floats) and with null when it ends. */
-  onDrag?: (d: { ids: number[]; x: number; y: number; touch: boolean; target: string | null } | null) => void
+  onDrag?: (d: { ids: number[]; x: number; y: number; w: number; h: number; touch: boolean; target: string | null } | null) => void
   /** A tile (or the selected tiles) was dropped on a zone outside the rack: "discard", "meld:3", "table". */
   onDropOut?: (target: string, ids: number[]) => void
 }
@@ -100,6 +100,7 @@ export function RackBoard({ rack, tiles, selected, validIds, highlightId, canSel
     if (e.button !== 0) return
     e.preventDefault() // no text selection or callout while dragging
     const touch = e.pointerType !== 'mouse'
+    const box = (e.currentTarget as HTMLElement).getBoundingClientRect() // the ghost matches the tile's size
     const lift = touch ? TOUCH_LIFT : 0
     const th = threshold(e)
     const sx = e.clientX
@@ -127,7 +128,7 @@ export function RackBoard({ rack, tiles, selected, validIds, highlightId, canSel
       over = nextOver
       target = nextTarget
       setDrag({ id, x: ex, y: ey, over })
-      latest.current.onDrag?.({ ids, x: ex, y: ey, touch, target })
+      latest.current.onDrag?.({ ids, x: ex, y: ey, w: box.width, h: box.height, touch, target })
     }
     const finish = (cancelled: boolean) => {
       window.removeEventListener('pointermove', move)

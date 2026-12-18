@@ -23,7 +23,7 @@ export function App() {
   const [undoStack, setUndoStack] = useState<GameState[]>([])
   // What just happened on the table, for a short highlight. `n` restarts the CSS animation.
   // A tile (or pile) being dragged, for the floating ghost and the highlighted drop zones.
-  const [dragView, setDragView] = useState<{ ids: number[]; x: number; y: number; touch: boolean; target: string | null; pile?: 'stock' | 'discard' } | null>(null)
+  const [dragView, setDragView] = useState<{ ids: number[]; x: number; y: number; w: number; h: number; touch: boolean; target: string | null; pile?: 'stock' | 'discard' } | null>(null)
   const justDragged = useRef(false)
   const [fresh, setFresh] = useState<{ ids: number[]; text: string; who: number; n: number } | null>(null)
 
@@ -207,8 +207,9 @@ export function App() {
     if (!enabled || e.button !== 0) return
     const touch = e.pointerType !== 'mouse'
     const lift = touch ? TOUCH_LIFT : 0
+    const box = (e.currentTarget as HTMLElement).getBoundingClientRect()
     trackPointer(e, {
-      onMove: (x, y) => setDragView({ ids, x, y: y - lift, touch, target: overRack(x, y - lift) ? 'rack' : null, pile }),
+      onMove: (x, y) => setDragView({ ids, x, y: y - lift, w: box.width, h: box.height, touch, target: overRack(x, y - lift) ? 'rack' : null, pile }),
       onEnd: (x, y, moved, cancelled) => {
         setDragView(null)
         if (!moved) return
@@ -351,7 +352,7 @@ export function App() {
       </section>
 
       {dragView && (
-        <div className={'drag-ghost' + (dragView.touch ? ' touch' : '')} style={{ left: dragView.x, top: dragView.y }}>
+        <div className={'drag-ghost' + (dragView.touch ? ' touch' : '')} style={{ left: dragView.x, top: dragView.y, '--gw': dragView.w + 'px', '--gh': dragView.h + 'px' } as React.CSSProperties}>
           {dragView.pile === 'stock' ? <span className="ghost-back" /> : dragView.ids.slice(0, 4).map((id) => {
             const t = tileMap.get(id) ?? game.discard.find((d) => d.id === id)
             return t ? <TileView key={id} tile={t} onClick={() => {}} /> : null
