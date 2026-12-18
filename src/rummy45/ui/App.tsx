@@ -406,6 +406,10 @@ export function App() {
       {/* Landscape has no status row: refusals and Undo float over the table instead. */}
       {error && <div className="err-float">{error}</div>}
       {myTurn && undoStack.length > 0 && <button className="undo-float" onClick={undo}>↶ Undo</button>}
+      <div className="sort-float">
+        <button onClick={() => setRack(autoSort(me.hand, 'runs', cols))} title="Group by colour, in number order">Colour</button>
+        <button onClick={() => setRack(autoSort(me.hand, 'sets', cols))} title="Group by number">Number</button>
+      </div>
       </div>
 
       <section className="mine">

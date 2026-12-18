@@ -265,6 +265,7 @@ body.dragging-tile { overflow: hidden; touch-action: none; user-select: none; -w
   .mine > .status { display: none; }
   .middle-wrap > .err-float { display: block; }
   .middle-wrap > .undo-float { display: block; }
+  .middle-wrap > .sort-float { display: flex; }
   .rack { width: 100%; max-width: none; }
   .rack-row { width: 100%; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)) !important; }
   /* Bigger piles so the table doesn't look empty. */
@@ -275,6 +276,8 @@ body.dragging-tile { overflow: hidden; touch-action: none; user-select: none; -w
   .setup h1 { font-size: 24px; }
 }
 
+.sort-float { display: none; position: absolute; z-index: 6; left: 10px; bottom: 8px; gap: 6px; }
+.sort-float button { font-size: 12px; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: inherit; }
 .err-float, .undo-float { display: none; position: absolute; z-index: 6; }
 .err-float { left: 50%; bottom: 8px; transform: translateX(-50%); background: rgba(90,30,24,.92); color: #ffd9d3; padding: 5px 12px; border-radius: 10px; font-size: 13px; max-width: 70%; pointer-events: none; }
 .undo-float { right: 10px; bottom: 8px; padding: 6px 14px; border-radius: 999px; border: 1px solid #ffd24d; background: rgba(255,210,77,.18); color: inherit; font-size: 13px; }
