@@ -311,7 +311,7 @@ export function App() {
         <span className="trump">Trump: <TileView tile={game.trump} small /></span>
         {game.double && <span className="badge">Double round</span>}
         {game.phase !== 'roundOver' && (
-          <span className={'turn-chip' + (myTurn ? ' mine' : '')}>{myTurn ? 'Your turn' : `${game.players[game.current].name}…`}</span>
+          <span className={'turn-chip' + (myTurn ? ' yours' : '')}>{myTurn ? 'Your turn' : `${game.players[game.current].name}…`}</span>
         )}
         <button onClick={() => (game.phase === 'roundOver' ? leaveGame() : setConfirmNew(true))}>New game</button>
       </header>
