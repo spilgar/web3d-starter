@@ -237,7 +237,8 @@ export function App() {
     : canDraw ? (canTakeDiscard && game.rules.takeDiscard === 'meld' ? 'Draw, or take the discard to meld.' : 'Your turn: draw or take the discard.')
     : owedDiscard ? 'You took the discard: use the highlighted tile in a meld, then discard.'
     : me.opened ? 'Meld, add, then discard.'
-    : `Open: ${game.rules.openingPoints} points${game.rules.openingNeedsRun ? ' and a run' : ''}.`
+    : canOpen ? 'You can open!'
+    : `Open: ${game.rules.openingPoints} points${game.rules.openingNeedsRun ? ' and a run' : ''} (${openTotal} so far).`
 
   return (
     <div className="table">
@@ -263,6 +264,7 @@ export function App() {
 
       <div className="toast-slot">{fresh && fresh.who !== HUMAN && <div key={fresh.n} className="toast">{fresh.text}</div>}</div>
 
+      <div className="middle-wrap">
       <section className={'middle' + dropState('table')} data-drop="table">
         <div className="piles">
           <button
@@ -307,11 +309,14 @@ export function App() {
           })}
         </div>
       </section>
+      {canOpen && <button className="primary open-btn" onClick={open}>Open · {openTotal}</button>}
+      </div>
 
       <section className="mine">
         <div className="status">
           <span className={'status-text' + (error ? ' error' : '')}>{error || status}</span>
           <span className="sorts">
+            {myTurn && undoStack.length > 0 && <button className="undo" onClick={undo} title="Undo your last move">↶ Undo</button>}
             <button onClick={() => setRack(autoSort(me.hand, 'runs', cols))} title="Group by colour, in number order">Colour</button>
             <button onClick={() => setRack(autoSort(me.hand, 'sets', cols))} title="Group by number">Number</button>
           </span>
@@ -330,23 +335,6 @@ export function App() {
           onDrag={(d) => setDragView(d)}
           onDropOut={dropOut}
         />
-        </div>
-        <div className="actions">
-          <span className="muted hint">Drag tiles to arrange. A green edge means a valid run or set. Click a tile to select it.</span>
-          <span className="spacer" />
-          {canAct && !me.opened && (
-            <>
-              <span className={'counter' + (canOpen ? ' ok' : '')}>
-                {openTotal} / {game.rules.openingPoints}
-              </span>
-              <button className="primary" disabled={!canOpen} onClick={open}>Open</button>
-            </>
-          )}
-          {canAct && me.opened && validGroups.length > 0 && (
-            <button className="primary" onClick={meldAll}>Meld{validGroups.length > 1 ? ` ${validGroups.length}` : ''}</button>
-          )}
-          <button disabled={!myTurn || undoStack.length === 0} onClick={undo}>Undo</button>
-          <button className="primary" disabled={!canAct || selected.length !== 1} onClick={discard}>Discard</button>
         </div>
         <div className="log">{game.log.slice(-4).map((l, i) => <div key={i}>{l}</div>)}</div>
       </section>
