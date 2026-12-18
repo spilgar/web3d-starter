@@ -56,7 +56,7 @@ export function App() {
   useEffect(() => {
     const el = pilesRef.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [discardCount])
+  }, [discardCount, wide, !!game])
   const [layoutCols, setLayoutCols] = useState(cols) // the column count the rack is currently laid out for (saved with it)
   useEffect(() => {
     const mq = matchMedia(LANDSCAPE_Q)

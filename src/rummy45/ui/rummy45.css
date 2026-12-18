@@ -261,7 +261,7 @@ body.dragging-tile { overflow: hidden; touch-action: none; user-select: none; -w
   .rack { width: 100%; max-width: none; }
   .rack-row { width: 100%; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)) !important; }
   /* Bigger piles so the table doesn't look empty. */
-  .stock { padding: 10px 12px; font-size: 14px; min-height: 56px; flex: none; }
+  .stock { padding: 10px 12px; font-size: 14px; min-height: 56px; flex: none; position: sticky; top: 0; z-index: 1; }
   .fan .tile { width: 28px; height: 38px; font-size: 18px; }
   .setup { max-width: 760px; margin: 2vh auto; grid-template-columns: 1fr 1fr; column-gap: 28px; row-gap: 8px; }
   .setup h1, .setup .intro, .setup button.primary { grid-column: 1 / -1; }
