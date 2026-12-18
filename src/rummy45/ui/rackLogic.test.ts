@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Tile } from '../engine/tiles'
-import { COLS, autoSort, emptyRack, groupsOf, moveTile, syncRack } from './rackLogic'
+import { COLS, autoSort, emptyRack, groupsOf, moveGroup, moveTile, syncRack } from './rackLogic'
 
 const tile = (id: number, color: Tile['color'], num: number | null): Tile => ({ id, color, num })
 
@@ -27,19 +27,66 @@ describe('syncRack', () => {
 })
 
 describe('moveTile', () => {
-  it('moves into an empty slot and swaps with an occupied one', () => {
-    let r = syncRack(emptyRack(), [1, 2, 3])
-    r = moveTile(r, 0, 9)
+  const rackOf = (cells: (number | null)[]) => {
+    const r = emptyRack()
+    cells.forEach((c, i) => { r[i] = c })
+    return r
+  }
+  it('moves into an empty slot', () => {
+    const r = moveTile(rackOf([1, 2, 3]), 0, 9)
     expect(r[0]).toBeNull()
     expect(r[9]).toBe(1)
-    r = moveTile(r, 9, 1) // swap with tile 2
-    expect(r[9]).toBe(2)
-    expect(r[1]).toBe(1)
+  })
+  it('makes room on a drop: neighbours slide into the nearest gap', () => {
+    // 1 2 3 4 _ : drag 4 onto slot 1 -> 1 4 2 3 _
+    expect(moveTile(rackOf([1, 2, 3, 4]), 3, 1).slice(0, 5)).toEqual([1, 4, 2, 3, null])
+    // drag 1 onto slot 2 (to its right): the gap it left closes -> 2 3 1 4
+    expect(moveTile(rackOf([1, 2, 3, 4]), 0, 2).slice(0, 4)).toEqual([2, 3, 1, 4])
+  })
+  it('slides toward the left gap when that is nearer', () => {
+    // _ 1 2 3 4 5 _ : drag 5 from row 1 onto slot 4 (tile 4): gap at 0 is far, gap at 6 is near
+    const r = rackOf([null, 1, 2, 3, 4, 5, null])
+    const from = COLS + 3
+    r[from] = 9
+    const next = moveTile(r, from, 5)
+    expect(next.slice(0, 7)).toEqual([null, 1, 2, 3, 4, 9, 5])
+  })
+  it('swaps only when the target row is completely full', () => {
+    const r = emptyRack()
+    for (let i = 0; i < COLS; i++) r[i] = i + 1
+    r[COLS] = 99
+    const next = moveTile(r, COLS, 3)
+    expect(next[3]).toBe(99)
+    expect(next[COLS]).toBe(4)
+  })
+  it('keeps every tile exactly once', () => {
+    const r = rackOf([1, 2, 3, 4, 5, 6])
+    const next = moveTile(r, 5, 0)
+    expect(next.filter((x) => x !== null).sort()).toEqual([1, 2, 3, 4, 5, 6])
   })
   it('ignores empty or identical sources', () => {
     const r = syncRack(emptyRack(), [1])
     expect(moveTile(r, 4, 5)).toBe(r)
     expect(moveTile(r, 0, 0)).toBe(r)
+  })
+})
+
+describe('moveGroup', () => {
+  it('moves a group to free slots, even overlapping its old place', () => {
+    const r = syncRack(emptyRack(), [1, 2, 3])
+    const next = moveGroup(r, [0, 1, 2], 2)!
+    expect(next.slice(0, 6)).toEqual([null, null, 1, 2, 3, null])
+  })
+  it('moves to the other row', () => {
+    const r = syncRack(emptyRack(), [1, 2, 3])
+    expect(moveGroup(r, [0, 1, 2], COLS)!.slice(COLS, COLS + 3)).toEqual([1, 2, 3])
+  })
+  it('refuses to land on other tiles, run off the row, or leave the rack', () => {
+    const r = syncRack(emptyRack(), [1, 2, 3, 4, 5])
+    expect(moveGroup(r, [0, 1, 2], 2)).toBeNull() // would land on 4 and 5
+    expect(moveGroup(r, [3, 4], COLS - 4)).toBeNull() // wraps into row 1
+    expect(moveGroup(r, [0, 1], -1)).toBeNull()
+    expect(moveGroup(r, [0, 1], 0)).toBeNull()
   })
 })
 
@@ -54,6 +101,22 @@ describe('groupsOf', () => {
     expect(gs.map((g) => g.ids)).toEqual([[1, 2, 3], [10, 11], [20], [21]])
     expect(gs[3].row).toBe(1)
     expect(gs[1].col).toBe(5)
+  })
+})
+
+describe('narrow layout (8 columns)', () => {
+  it('groups, moves and sorts by the given column count', () => {
+    const r = emptyRack()
+    ;[0, 1, 2, 3].forEach((s) => (r[s] = s + 1)) // row 0, cols 0-3
+    r[8] = 9 // row 1 col 0, adjacent in memory only if cols were 16
+    expect(groupsOf(r, 8).map((g) => g.ids)).toEqual([[1, 2, 3, 4], [9]])
+    expect(groupsOf(r, 16).map((g) => g.ids)).toEqual([[1, 2, 3, 4], [9]])
+    expect(moveGroup(r, [0, 1, 2, 3], 6, 8)).toBeNull() // would wrap past column 7
+    expect(moveGroup(r, [0, 1, 2, 3], 4, 8)!.slice(0, 8)).toEqual([null, null, null, null, 1, 2, 3, 4])
+    const run = Array.from({ length: 10 }, (_, i) => tile(i, 'red', i + 1))
+    const gs = groupsOf(autoSort(run, 'runs', 8), 8)
+    expect(gs.map((g) => g.ids.length)).toEqual([8, 2]) // a family longer than a row wraps
+    expect(gs[1].row).toBe(1)
   })
 })
 

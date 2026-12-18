@@ -1,14 +1,24 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { DEFAULT_RULES, type GameState, type Move, type RuleConfig, applyMove, deal, newGame } from '../engine/game'
 import { arrangeTiles, openingValue } from '../engine/melds'
 import { planTurn } from '../engine/bot'
 import { isJoker } from '../engine/tiles'
 import { TileView } from './TileView'
 import { RackBoard, type GroupBadge } from './Rack'
-import { type Group, type Rack, autoSort, emptyRack, groupsOf, moveTile, syncRack } from './rackLogic'
+import { type Group, type Rack, autoSort, emptyRack, groupsOf, syncRack } from './rackLogic'
 
 const HUMAN = 0
+const narrowQuery = '(max-width: 640px)'
+const subscribeNarrow = (cb: () => void) => {
+  const mq = window.matchMedia(narrowQuery)
+  mq.addEventListener('change', cb)
+  return () => mq.removeEventListener('change', cb)
+}
+
 export function App() {
+  // Phones get 8 columns x 4 rows (same 32 slots) so the whole hand fits without scrolling.
+  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(narrowQuery).matches)
+  const cols = narrow ? 8 : 16
   const [rules, setRules] = useState<RuleConfig>(DEFAULT_RULES)
   const [botCount, setBotCount] = useState(1)
   const [game, setGame] = useState<GameState | null>(null)
@@ -28,7 +38,14 @@ export function App() {
   const me = game?.players[HUMAN]
   const tileMap = useMemo(() => new Map((me?.hand ?? []).map((t) => [t.id, t])), [me])
   const view = useMemo(() => syncRack(rack, (me?.hand ?? []).map((t) => t.id)), [rack, me])
-  const groups = useMemo(() => groupsOf(view), [view])
+  const groups = useMemo(() => groupsOf(view, cols), [view, cols])
+  // The board is re-laid out when the screen switches between wide and narrow.
+  const colsSeen = useRef(cols)
+  useEffect(() => {
+    if (colsSeen.current === cols) return
+    colsSeen.current = cols
+    if (me) setRack(autoSort(me.hand, 'runs', cols))
+  }, [cols]) // eslint-disable-line
 
   const play = (move: Move, player = HUMAN): boolean => {
     if (!game) return false
@@ -104,7 +121,8 @@ export function App() {
   const canOpen = canAct && !me.opened && openTotal >= game.rules.openingPoints && (!game.rules.openingNeedsRun || hasRun)
 
   const badgeFor = (g: Group): GroupBadge | null => {
-    if (g.ids.length < 3) return null
+    if (g.ids.length < 2) return null
+    if (g.ids.length === 2) return { text: '', valid: null }
     const i = info.find((x) => x.g.row === g.row && x.g.col === g.col)
     if (!i?.a) return { text: 'not a meld', valid: false }
     return {
@@ -201,12 +219,13 @@ export function App() {
           groups={groups}
           badgeFor={badgeFor}
           canSelect={canAct}
-          onMove={(from, to) => setRack(moveTile(view, from, to))}
+          cols={cols}
+          onChange={setRack}
           onToggle={toggle}
         />
         <div className="actions">
-          <button onClick={() => setRack(autoSort(me.hand, 'runs'))}>Sort by colour</button>
-          <button onClick={() => setRack(autoSort(me.hand, 'sets'))}>Sort by number</button>
+          <button onClick={() => setRack(autoSort(me.hand, 'runs', cols))}>Sort by colour</button>
+          <button onClick={() => setRack(autoSort(me.hand, 'sets', cols))}>Sort by number</button>
           <span className="muted">Drag tiles to arrange. Click one to select it.</span>
           <span className="spacer" />
           {canAct && !me.opened && (

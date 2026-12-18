@@ -4,13 +4,15 @@
 
 import { COLORS, type Tile, isJoker } from '../engine/tiles'
 
+/** Slots are laid out in rows of `cols`. Wide screens use 16 columns x 2 rows, phones 8 x 4. */
 export const COLS = 16
 export const ROWS = 2
+export const SLOTS = COLS * ROWS
 
 /** Tile ids by slot, or null for an empty slot. Slot i sits in row floor(i / COLS). */
 export type Rack = (number | null)[]
 
-export const emptyRack = (): Rack => Array<number | null>(COLS * ROWS).fill(null)
+export const emptyRack = (): Rack => Array<number | null>(SLOTS).fill(null)
 
 /**
  * Make the rack match the hand: tiles that left the hand are removed, new tiles
@@ -34,14 +36,65 @@ export function syncRack(rack: Rack, handIds: number[]): Rack {
   return next
 }
 
-/** Move the tile in slot `from` to slot `to`; if `to` is occupied the two swap. */
-export function moveTile(rack: Rack, from: number, to: number): Rack {
+/**
+ * Move the tile in slot `from` to slot `to`. An empty target just takes the tile.
+ * An occupied target makes room like a list reorder: neighbours in that row slide
+ * toward the nearest gap. If the target row is completely full, the two tiles swap.
+ */
+export function moveTile(rack: Rack, from: number, to: number, cols = COLS): Rack {
   if (from === to || from < 0 || to < 0 || to >= rack.length || rack[from] === null) return rack
+  const id = rack[from]
   const next = rack.slice()
-  next[to] = rack[from]
-  next[from] = rack[to]
+  next[from] = null
+  if (next[to] === null) {
+    next[to] = id
+    return next
+  }
+  const row = Math.floor(to / cols)
+  const lo = row * cols
+  const hi = Math.min(lo + cols, rack.length) - 1
+  let right = -1
+  for (let j = to + 1; j <= hi; j++) if (next[j] === null) { right = j; break }
+  let left = -1
+  for (let j = to - 1; j >= lo; j--) if (next[j] === null) { left = j; break }
+  if (right < 0 && left < 0) {
+    const swapped = rack.slice()
+    swapped[to] = id
+    swapped[from] = rack[to]
+    return swapped
+  }
+  // Nearest gap wins; on a tie, use the gap the tile just left so it behaves like a list reorder.
+  const cameFromLeft = Math.floor(from / cols) === row && from < to
+  const dr = right - to
+  const dl = to - left
+  if (right >= 0 && (left < 0 || dr < dl || (dr === dl && !cameFromLeft))) {
+    for (let j = right; j > to; j--) next[j] = next[j - 1]
+  } else {
+    for (let j = left; j < to; j++) next[j] = next[j + 1]
+  }
+  next[to] = id
   return next
 }
+
+/**
+ * Move a whole group by `delta` slots. It must stay inside one row and may only
+ * land on empty slots or slots it already occupies; otherwise returns null.
+ */
+export function moveGroup(rack: Rack, slots: number[], delta: number, cols = COLS): Rack | null {
+  if (delta === 0 || slots.length === 0) return null
+  const targets = slots.map((s) => s + delta)
+  if (targets.some((t) => t < 0 || t >= rack.length)) return null
+  if (Math.floor(targets[0] / cols) !== Math.floor(targets[targets.length - 1] / cols)) return null
+  const own = new Set(slots)
+  if (targets.some((t) => rack[t] !== null && !own.has(t))) return null
+  const next = rack.slice()
+  for (const s of slots) next[s] = null
+  slots.forEach((s, i) => { next[targets[i]] = rack[s] })
+  return next
+}
+
+/** Slot numbers of a group's tiles. */
+export const slotsOfGroup = (g: Group, cols = COLS): number[] => g.ids.map((_, i) => g.row * cols + g.col + i)
 
 export interface Group {
   ids: number[]
@@ -51,13 +104,13 @@ export interface Group {
 }
 
 /** Neighbouring tiles in the same row, split by empty slots. Groups never wrap to the next row. */
-export function groupsOf(rack: Rack): Group[] {
+export function groupsOf(rack: Rack, cols = COLS): Group[] {
   const out: Group[] = []
-  const rows = Math.ceil(rack.length / COLS)
+  const rows = Math.ceil(rack.length / cols)
   for (let row = 0; row < rows; row++) {
     let cur: Group | null = null
-    for (let col = 0; col < COLS; col++) {
-      const id = rack[row * COLS + col] ?? null
+    for (let col = 0; col < cols; col++) {
+      const id = rack[row * cols + col] ?? null
       if (id === null) { cur = null; continue }
       if (!cur) { cur = { ids: [], row, col }; out.push(cur) }
       cur.ids.push(id)
@@ -73,7 +126,7 @@ export type SortMode = 'runs' | 'sets'
  * number for runs, by number then colour for sets. Jokers go last. A family is
  * never split across two rows.
  */
-export function autoSort(tiles: Tile[], mode: SortMode): Rack {
+export function autoSort(tiles: Tile[], mode: SortMode, cols = COLS): Rack {
   const colorIdx = (t: Tile) => COLORS.indexOf(t.color!)
   const sorted = tiles.slice().sort((a, b) => {
     if (isJoker(a) !== isJoker(b)) return isJoker(a) ? 1 : -1
@@ -92,9 +145,9 @@ export function autoSort(tiles: Tile[], mode: SortMode): Rack {
   const rack = emptyRack()
   let pos = 0
   for (const fam of families) {
-    const col = pos % COLS
+    const col = pos % cols
     // Start a family on the next row if it would be split by the end of this one.
-    if (col > 0 && col + fam.length > COLS) pos += COLS - col
+    if (col > 0 && col + fam.length > cols) pos += cols - col
     for (const t of fam) {
       if (pos >= rack.length) rack.push(null)
       // A very long family may still wrap; that is fine, it just becomes two groups.
