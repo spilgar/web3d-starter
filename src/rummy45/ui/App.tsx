@@ -50,6 +50,13 @@ export function App() {
   const [dragView, setDragView] = useState<{ ids: number[]; x: number; y: number; w: number; h: number; touch: boolean; target: string | null; pile?: 'stock' | 'discard' } | null>(null)
   const justDragged = useRef(false)
   const prevCols = useRef(cols)
+  const pilesRef = useRef<HTMLDivElement>(null)
+  const discardCount = game?.discard.length ?? 0
+  // Keep the newest discard in view when the pile is taller than the table.
+  useEffect(() => {
+    const el = pilesRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [discardCount])
   const [layoutCols, setLayoutCols] = useState(cols) // the column count the rack is currently laid out for (saved with it)
   useEffect(() => {
     const mq = matchMedia(LANDSCAPE_Q)
@@ -336,7 +343,7 @@ export function App() {
 
       <div className="middle-wrap">
       <section className={'middle' + dropState('table')} data-drop="table">
-        <div className="piles">
+        <div className="piles" ref={pilesRef}>
           <button
             className="pile stock"
             disabled={!canDraw || !game.stock.length}
