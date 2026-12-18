@@ -5,6 +5,7 @@ import { type BotLevel, planTurn } from '../engine/bot'
 import { isJoker } from '../engine/tiles'
 import { TileView } from './TileView'
 import { RackBoard } from './Rack'
+import { TOUCH_LIFT, buzz, overRack, trackPointer } from './drag'
 import { COLS, type Rack, autoSort, emptyRack, groupsOf, syncRack } from './rackLogic'
 
 const HUMAN = 0
@@ -21,6 +22,9 @@ export function App() {
   // Undo: states from earlier in your current turn, after the stock draw (which is hidden information).
   const [undoStack, setUndoStack] = useState<GameState[]>([])
   // What just happened on the table, for a short highlight. `n` restarts the CSS animation.
+  // A tile (or pile) being dragged, for the floating ghost and the highlighted drop zones.
+  const [dragView, setDragView] = useState<{ ids: number[]; x: number; y: number; touch: boolean; target: string | null; pile?: 'stock' | 'discard' } | null>(null)
+  const justDragged = useRef(false)
   const [fresh, setFresh] = useState<{ ids: number[]; text: string; who: number; n: number } | null>(null)
 
   const start = () => {
@@ -152,6 +156,69 @@ export function App() {
     }
     if (s !== game) { setUndoStack((u) => [...u, game]); flash(game, s, HUMAN); setGame(s); setSelected([]); if (s.log.length > game.log.length) setError('') }
   }
+  /** What dropping these tiles on a zone would do: one move, or why not. */
+  const planDrop = (target: string, ids: number[]): { move: Move } | { error: string } => {
+    if (!canAct) return { error: myTurn ? 'Draw first.' : 'Wait for your turn.' }
+    const attempt = (m: Move) => { const r = applyMove(game, HUMAN, m); return r.ok ? null : r.error }
+    if (target === 'discard') {
+      if (ids.length !== 1) return { error: 'Drop one tile on the discard pile.' }
+      const m: Move = { type: 'discard', tile: ids[0] }
+      const err = attempt(m)
+      return err ? { error: err } : { move: m }
+    }
+    if (target.startsWith('meld:')) {
+      const meldId = +target.slice(5)
+      const meld = game.melds.find((m) => m.id === meldId)
+      if (!meld) return { error: 'No such meld.' }
+      const add: Move = { type: 'add', meldId, tiles: ids }
+      const err = attempt(add)
+      if (!err) return { move: add }
+      if (ids.length === 1 && meld.slots.some((sl) => isJoker(sl.tile))) {
+        const swap: Move = { type: 'swapJoker', meldId, tile: ids[0] }
+        if (!attempt(swap)) return { move: swap }
+      }
+      return { error: err }
+    }
+    // Dropped on the table: open, or meld the group the tile belongs to (or the selected tiles).
+    if (!me.opened) {
+      if (!canOpen) return { error: `Opening needs ${game.rules.openingPoints} points${game.rules.openingNeedsRun ? ' and a run' : ''}; you have ${openTotal}.` }
+      return { move: { type: 'open', melds: validGroups.map((i) => i.g.ids) } }
+    }
+    const group = ids.length > 1 ? ids : validGroups.find((i) => i.g.ids.includes(ids[0]))?.g.ids
+    if (!group) return { error: 'Drag a tile from a green-edged group, or select the tiles of a meld first.' }
+    const m: Move = { type: 'meld', tiles: group }
+    const err = attempt(m)
+    return err ? { error: err } : { move: m }
+  }
+  const dropOut = (target: string, ids: number[]) => {
+    const plan = planDrop(target, ids)
+    if ('error' in plan) { setError(plan.error); buzz(30); return }
+    play(plan.move)
+    buzz(14)
+  }
+  const dropState = (zone: string) => {
+    if (!dragView || dragView.pile) return ''
+    if (dragView.target !== zone) return ' drop-cand'
+    return 'error' in planDrop(zone, dragView.ids) ? ' drop-cand drop-bad' : ' drop-cand drop-ok'
+  }
+
+  /** Drag the stock (draw) or the top discard (take it) onto the rack. A tap still works too. */
+  const pileDrag = (e: React.PointerEvent, pile: 'stock' | 'discard', ids: number[], enabled: boolean) => {
+    if (!enabled || e.button !== 0) return
+    const touch = e.pointerType !== 'mouse'
+    const lift = touch ? TOUCH_LIFT : 0
+    trackPointer(e, {
+      onMove: (x, y) => setDragView({ ids, x, y: y - lift, touch, target: overRack(x, y - lift) ? 'rack' : null, pile }),
+      onEnd: (x, y, moved, cancelled) => {
+        setDragView(null)
+        if (!moved) return
+        justDragged.current = true
+        setTimeout(() => { justDragged.current = false }, 50)
+        if (!cancelled && overRack(x, y - lift)) { play({ type: pile === 'stock' ? 'draw' : 'takeDiscard' }); buzz(14) }
+      },
+    })
+  }
+
   const toggle = (id: number) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
   const open = () => play({ type: 'open', melds: validGroups.map((i) => i.g.ids) })
   const discard = () => {
@@ -195,18 +262,24 @@ export function App() {
 
       <div className="toast-slot">{fresh && fresh.who !== HUMAN && <div key={fresh.n} className="toast">{fresh.text}</div>}</div>
 
-      <section className="middle">
+      <section className={'middle' + dropState('table')} data-drop="table">
         <div className="piles">
-          <button className="pile stock" disabled={!canDraw || !game.stock.length} onClick={() => play({ type: 'draw' })}>
+          <button
+            className="pile stock"
+            disabled={!canDraw || !game.stock.length}
+            onPointerDown={(e) => pileDrag(e, 'stock', [], canDraw && game.stock.length > 0)}
+            onClick={() => { if (!justDragged.current) play({ type: 'draw' }) }}
+          >
             Stock<br /><b>{game.stock.length}</b>
           </button>
-          <div className="pile">
+          <div className={'pile discard-zone' + dropState('discard')} data-drop="discard">
             <div className="muted">Discard</div>
             {game.discard.length ? (
               <TileView
                 fresh={isFresh(game.discard.at(-1)!.id)}
                 tile={game.discard.at(-1)!}
-                onClick={canTakeDiscard ? () => play({ type: 'takeDiscard' }) : undefined}
+                onClick={canTakeDiscard ? () => { if (!justDragged.current) play({ type: 'takeDiscard' }) } : undefined}
+                onPointerDown={(e) => pileDrag(e, 'discard', [game.discard.at(-1)!.id], canTakeDiscard)}
               />
             ) : <div className="empty">empty</div>}
           </div>
@@ -217,7 +290,7 @@ export function App() {
             const hasJoker = m.slots.some((s) => isJoker(s.tile))
             const canSwap = canAct && me.opened && selected.length === 1 && hasJoker
             return (
-              <div key={m.id} className="meld">
+              <div key={m.id} className={'meld' + dropState(`meld:${m.id}`)} data-drop={`meld:${m.id}`}>
                 <div className="meld-tiles">
                   {m.slots.map((s) => (
                     <TileView key={s.tile.id} tile={s.tile} small fresh={isFresh(s.tile.id)} standsFor={isJoker(s.tile) ? `${s.color} ${s.num === 14 ? 1 : s.num}` : undefined} />
@@ -242,6 +315,7 @@ export function App() {
             <button onClick={() => setRack(autoSort(me.hand, 'sets', cols))} title="Group by number">Number</button>
           </span>
         </div>
+        <div className={'rack-zone' + (dragView?.pile && dragView.target === 'rack' ? ' drop-ok' : dragView?.pile ? ' drop-cand' : '')}>
         <RackBoard
           rack={view}
           tiles={tileMap}
@@ -252,7 +326,10 @@ export function App() {
           cols={cols}
           onChange={setRack}
           onToggle={toggle}
+          onDrag={(d) => setDragView(d)}
+          onDropOut={dropOut}
         />
+        </div>
         <div className="actions">
           <span className="muted hint">Drag tiles to arrange. A green edge means a valid run or set. Click a tile to select it.</span>
           <span className="spacer" />
@@ -272,6 +349,16 @@ export function App() {
         </div>
         <div className="log">{game.log.slice(-4).map((l, i) => <div key={i}>{l}</div>)}</div>
       </section>
+
+      {dragView && (
+        <div className={'drag-ghost' + (dragView.touch ? ' touch' : '')} style={{ left: dragView.x, top: dragView.y }}>
+          {dragView.pile === 'stock' ? <span className="ghost-back" /> : dragView.ids.slice(0, 4).map((id) => {
+            const t = tileMap.get(id) ?? game.discard.find((d) => d.id === id)
+            return t ? <TileView key={id} tile={t} onClick={() => {}} /> : null
+          })}
+          {dragView.ids.length > 1 && <span className="ghost-count">{dragView.ids.length}</span>}
+        </div>
+      )}
 
       {game.phase === 'roundOver' && game.result && (
         <div className="overlay">
