@@ -60,6 +60,16 @@ describe('moveTile', () => {
     expect(next[3]).toBe(99)
     expect(next[COLS]).toBe(4)
   })
+  it('never glues a loose tile to a run of the same colour', () => {
+    const h = [tile(1, 'red', 6), ...[9, 10, 11, 12, 13].map((n, i) => tile(10 + i, 'red', n)), tile(20, 'red', 9)]
+    const gs = groupsOf(autoSort(h, 'runs')).map((g) => g.ids)
+    expect(gs).toContainEqual([10, 11, 12, 13, 14]) // the run stands alone
+    expect(gs.flat().sort((a, b) => a - b)).toEqual([1, 10, 11, 12, 13, 14, 20])
+  })
+  it('puts 12-13-1 in one chain', () => {
+    const h = [tile(1, 'blue', 12), tile(2, 'blue', 13), tile(3, 'blue', 1)]
+    expect(groupsOf(autoSort(h, 'runs')).map((g) => g.ids)).toEqual([[1, 2, 3]])
+  })
   it('keeps every tile exactly once', () => {
     const r = rackOf([1, 2, 3, 4, 5, 6])
     const next = moveTile(r, 5, 0)
