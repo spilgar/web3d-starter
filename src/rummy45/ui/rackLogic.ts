@@ -25,13 +25,13 @@ export const emptyRack = (cols = COLS): Rack => Array<number | null>(cols * ROWS
  */
 /** Re-lay a rack with a different number of columns, row by row. Tiles that no longer fit in their row move to the nearest free slot. */
 export function reflowRack(rack: Rack, fromCols: number, toCols: number): Rack {
-  if (fromCols === toCols || rack.length % fromCols) return rack
-  const rows = rack.length / fromCols
+  if (fromCols === toCols) return rack
+  const rows = Math.ceil(rack.length / fromCols) // a hand bigger than the board adds slots at the end
   const next = emptyRack(toCols)
   const spill: number[] = []
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < fromCols; c++) {
-      const id = rack[r * fromCols + c]
+      const id = rack[r * fromCols + c] ?? null
       if (id === null) continue
       if (c < toCols) next[r * toCols + c] = id
       else spill.push(id)

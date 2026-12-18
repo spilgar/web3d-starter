@@ -132,6 +132,14 @@ describe('autoSort', () => {
     expect(wide).toHaveLength(28)
     expect(wide.filter((x) => x !== null).sort()).toEqual([1, 2, 3, 4])
   })
+  it('reflows a rack that grew past two rows without losing tiles', () => {
+    const r = emptyRack(12)
+    for (let i = 0; i < 26; i++) r[i] = i // 26 tiles: two full rows plus two extra slots
+    const wide = reflowRack(r, COLS, WIDE_COLS)
+    expect(wide.filter((x) => x !== null).sort((a, b) => a! - b!)).toEqual(Array.from({ length: 26 }, (_, i) => i))
+    const back = reflowRack(wide, WIDE_COLS, COLS)
+    expect(back.filter((x) => x !== null)).toHaveLength(26)
+  })
   it('keeps every tile exactly once', () => {
     const r = autoSort(hand, 'runs').filter((x) => x !== null)
     expect(r.sort()).toEqual([1, 2, 3, 4, 5, 6])

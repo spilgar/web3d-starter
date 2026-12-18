@@ -38,7 +38,7 @@ export function App() {
     // A saved rack is re-laid for today's column count. Saves from older builds did not record it
     // (and could be scrambled by a rotation bug), so those start from a fresh layout instead.
     const r = saved?.rack
-    return r && saved?.cols && r.length === saved.cols * 2 ? reflowRack(r, saved.cols, cols) : emptyRack(cols)
+    return r && saved?.cols && r.length >= saved.cols * 2 ? reflowRack(r, saved.cols, cols) : emptyRack(cols)
   }) // where the player has put each tile
   const [selected, setSelected] = useState<number[]>([])
   const [error, setError] = useState('')
@@ -50,6 +50,7 @@ export function App() {
   const [dragView, setDragView] = useState<{ ids: number[]; x: number; y: number; w: number; h: number; touch: boolean; target: string | null; pile?: 'stock' | 'discard' } | null>(null)
   const justDragged = useRef(false)
   const prevCols = useRef(cols)
+  const [layoutCols, setLayoutCols] = useState(cols) // the column count the rack is currently laid out for (saved with it)
   useEffect(() => {
     const mq = matchMedia(LANDSCAPE_Q)
     const on = () => setWide(mq.matches)
@@ -60,17 +61,16 @@ export function App() {
   useEffect(() => {
     const from = prevCols.current // read before updating: the setRack callback runs later
     prevCols.current = cols
-    if (from !== cols) setRack((r) => reflowRack(r, from, cols))
+    if (from !== cols) { setRack((r) => reflowRack(r, from, cols)); setLayoutCols(cols) }
   }, [cols])
   const [confirmNew, setConfirmNew] = useState(false)
 
   useEffect(() => {
     try {
-      if (game && rack.length !== cols * 2) return // mid-rotation: the rack is about to be re-laid
-      if (game) localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, game, rules, botCount, target, level, history, rack, cols } satisfies Saved))
+      if (game) localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, game, rules, botCount, target, level, history, rack, cols: layoutCols } satisfies Saved))
       else localStorage.removeItem(SAVE_KEY)
     } catch { /* private mode or full: just don't save */ }
-  }, [game, rules, botCount, target, level, history, rack, cols])
+  }, [game, rules, botCount, target, level, history, rack, layoutCols])
   const leaveGame = () => { botRun.current++; setConfirmNew(false); setUndoStack([]); setGame(null) }
   const [fresh, setFresh] = useState<{ ids: number[]; text: string; who: number; n: number } | null>(null)
 
