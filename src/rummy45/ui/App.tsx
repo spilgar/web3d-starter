@@ -388,6 +388,9 @@ export function App() {
         </div>
       </section>
       {canOpen && <button className="primary open-btn" onClick={open}>Open · {openTotal}</button>}
+      {/* Landscape has no status row: refusals and Undo float over the table instead. */}
+      {error && <div className="err-float">{error}</div>}
+      {myTurn && undoStack.length > 0 && <button className="undo-float" onClick={undo}>↶ Undo</button>}
       </div>
 
       <section className="mine">

@@ -252,13 +252,11 @@ body.dragging-tile { overflow: hidden; touch-action: none; user-select: none; -w
   .rack { --tile-h: calc(var(--slot-w) * 1.1); --rack-pad: 5px; --row-pad: 3px; gap: 4px; --slot-w: clamp(18px, min(calc((100cqw - var(--chrome)) / var(--cols)), max(34px, calc((100dvh - 280px) / 2.2))), 60px); }
   .open-btn { bottom: 8px; padding: 8px 22px; font-size: 16px; }
   .dialog { padding: 14px 18px; gap: 8px; }
-  /* Rack edge to edge, with the status text and sort buttons in a column beside it instead of a row above. */
-  .mine { display: grid; grid-template-columns: minmax(0, 1fr) 168px; grid-template-areas: "rack side"; gap: 8px; align-items: stretch; }
-  .mine > .rack-zone { grid-area: rack; min-width: 0; }
-  .mine > .status { grid-area: side; flex-direction: column; align-items: stretch; justify-content: center; gap: 8px; font-size: 12px; line-height: 1.25; }
-  .status-text { white-space: normal; overflow: visible; }
-  .sorts { flex-wrap: wrap; gap: 6px; }
-  .sorts button { min-height: 26px; padding: 0 12px; }
+  /* Rack edge to edge: no status row or sort buttons here. Refusals and Undo float over the table. */
+  .mine { display: block; }
+  .mine > .status { display: none; }
+  .middle-wrap > .err-float { display: block; }
+  .middle-wrap > .undo-float { display: block; }
   .rack { width: 100%; max-width: none; }
   .rack-row { width: 100%; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)) !important; }
   /* Bigger piles so the table doesn't look empty. */
@@ -268,3 +266,7 @@ body.dragging-tile { overflow: hidden; touch-action: none; user-select: none; -w
   .setup h1, .setup .intro, .setup button.primary { grid-column: 1 / -1; }
   .setup h1 { font-size: 24px; }
 }
+
+.err-float, .undo-float { display: none; position: absolute; z-index: 6; }
+.err-float { left: 50%; bottom: 8px; transform: translateX(-50%); background: rgba(90,30,24,.92); color: #ffd9d3; padding: 5px 12px; border-radius: 10px; font-size: 13px; max-width: 70%; pointer-events: none; }
+.undo-float { right: 10px; bottom: 8px; padding: 6px 14px; border-radius: 999px; border: 1px solid #ffd24d; background: rgba(255,210,77,.18); color: inherit; font-size: 13px; }
