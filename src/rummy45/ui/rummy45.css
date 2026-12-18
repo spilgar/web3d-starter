@@ -47,13 +47,10 @@ header button { margin-left: auto; }
 .mine { background: #0a2d23; border-radius: 10px; padding: 12px; display: grid; gap: 10px; }
 .status { display: flex; gap: 14px; flex-wrap: wrap; align-items: baseline; }
 .error { color: #ffb3a7; }
-.hand { display: flex; gap: 5px; flex-wrap: wrap; padding-top: 12px; min-height: 84px; }
 .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .spacer { flex: 1; }
 .counter { font-variant-numeric: tabular-nums; padding: 2px 10px; border-radius: 10px; background: #5a2a2a; }
 .counter.ok { background: #1f6b3a; }
-.staged { display: flex; gap: 12px; flex-wrap: wrap; }
-.staged-meld { background: rgba(255, 211, 78, 0.12); padding: 4px; border-radius: 6px; align-items: center; }
 .log { font-size: 12px; opacity: 0.75; min-height: 64px; }
 button.primary { background: #ffd34e; border: 0; color: #2a2100; font-weight: 600; padding: 6px 14px; border-radius: 6px; }
 button.primary:disabled { opacity: 0.4; cursor: default; }
@@ -72,3 +69,19 @@ button.primary:disabled { opacity: 0.4; cursor: default; }
 
 .tile.has-stands .num { font-size: 13px; margin-top: -8px; }
 .tile.has-stands .stands { font-size: 9px; bottom: 4px; }
+
+/* Rack board */
+.rack { --slot-w: 48px; display: grid; gap: 4px; overflow-x: auto; padding: 14px 0 4px; position: relative; }
+.rack-row { display: grid; grid-template-rows: 64px 22px; column-gap: 3px; row-gap: 2px; }
+.slot { width: var(--slot-w); height: 64px; border-radius: 6px; background: rgba(255, 255, 255, 0.05); border: 1px dashed rgba(255, 255, 255, 0.12); display: grid; place-items: center; }
+.slot.filled { background: transparent; border-color: transparent; }
+.slot.over { background: rgba(255, 211, 78, 0.25); border-color: #ffd34e; }
+.rack-tile { touch-action: none; cursor: grab; user-select: none; }
+.rack-tile.dragging { opacity: 0.25; }
+.rack-tile .tile { pointer-events: none; }
+.drag-ghost { position: fixed; transform: translate(-50%, -60%) rotate(-4deg); pointer-events: none; z-index: 20; opacity: 0.95; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.45)); }
+.badge-bar { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; border-radius: 0 0 6px 6px; border-top: 2px solid; padding: 0 4px; overflow: hidden; white-space: nowrap; }
+.badge-bar.valid { border-color: #5ccf8a; color: #bff0d1; background: rgba(92, 207, 138, 0.14); }
+.badge-bar.invalid { border-color: #c9674f; color: #f2b8aa; background: rgba(201, 103, 79, 0.12); }
+.badge-bar button { font-size: 11px; padding: 0 8px; line-height: 16px; background: #ffd34e; border: 0; border-radius: 4px; color: #2a2100; font-weight: 600; }
+@media (max-width: 640px) { .rack { --slot-w: 40px; } .slot { height: 56px; } .rack-row { grid-template-rows: 56px 22px; } }
