@@ -253,7 +253,7 @@ body.dragging-tile { overflow: hidden; touch-action: none; user-select: none; -w
   .status-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sorts button { min-height: 26px; padding: 0 12px; }
   .log { display: none; }
-  .rack { --tile-h: calc(var(--slot-w) * 1.1); --rack-pad: 5px; --row-pad: 3px; gap: 4px; --slot-w: clamp(18px, min(calc((100cqw - var(--chrome)) / var(--cols)), max(24px, calc((100dvh - 290px) / 2.2))), 60px); }
+  .rack { --tile-h: calc(var(--slot-w) * 1.1); --rack-pad: 5px; --row-pad: 3px; gap: 4px; --slot-w: clamp(18px, min(calc((100cqw - var(--chrome)) / var(--cols)), max(34px, calc((100dvh - 290px) / 2.2))), 60px); }
   .open-btn { bottom: 8px; padding: 8px 22px; font-size: 16px; }
   .dialog { padding: 14px 18px; gap: 8px; }
   .setup { max-width: 760px; margin: 2vh auto; grid-template-columns: 1fr 1fr; column-gap: 28px; row-gap: 8px; }

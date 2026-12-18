@@ -53,8 +53,9 @@ export function App() {
   }, [])
   // Rotating the phone re-lays the rack for the new column count.
   useEffect(() => {
-    if (prevCols.current !== cols) setRack((r) => reflowRack(r, prevCols.current, cols))
+    const from = prevCols.current // read before updating: the setRack callback runs later
     prevCols.current = cols
+    if (from !== cols) setRack((r) => reflowRack(r, from, cols))
   }, [cols])
   const [confirmNew, setConfirmNew] = useState(false)
 
