@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Tile } from '../engine/tiles'
-import { COLS, autoSort, emptyRack, groupsOf, moveTile, syncRack } from './rack'
+import { COLS, autoSort, emptyRack, groupsOf, moveTile, syncRack } from './rackLogic'
 
 const tile = (id: number, color: Tile['color'], num: number | null): Tile => ({ id, color, num })
 

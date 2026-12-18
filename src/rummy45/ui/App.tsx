@@ -5,7 +5,7 @@ import { planTurn } from '../engine/bot'
 import { isJoker } from '../engine/tiles'
 import { TileView } from './TileView'
 import { RackBoard, type GroupBadge } from './Rack'
-import { type Group, type Rack, autoSort, emptyRack, groupsOf, moveTile, syncRack } from './rack'
+import { type Group, type Rack, autoSort, emptyRack, groupsOf, moveTile, syncRack } from './rackLogic'
 
 const HUMAN = 0
 export function App() {

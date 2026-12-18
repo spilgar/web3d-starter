@@ -1,7 +1,7 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Tile } from '../engine/tiles'
 import { tileLabel, faceValue } from '../engine/tiles'
-import { COLS, type Group, type Rack as RackSlots } from './rack'
+import { COLS, type Group, type Rack as RackSlots } from './rackLogic'
 import { TileView } from './TileView'
 
 export interface GroupBadge {
