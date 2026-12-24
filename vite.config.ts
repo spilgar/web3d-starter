@@ -13,6 +13,7 @@ export default defineConfig({
         home: resolve(import.meta.dirname, 'index.html'),
         vanilla: resolve(import.meta.dirname, 'vanilla/index.html'),
         r3f: resolve(import.meta.dirname, 'r3f/index.html'),
+        maze: resolve(import.meta.dirname, 'maze/index.html'),
       },
     },
   },

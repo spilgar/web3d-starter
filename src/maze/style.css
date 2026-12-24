@@ -1,0 +1,13 @@
+html, body, #root { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { background: #14110f; color: #f4ece2; font-family: system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+canvas { display: block; touch-action: none; }
+button { font: inherit; font-size: 14px; color: inherit; background: #3a2c20; border: 1px solid #6b4f37; border-radius: 8px; padding: 6px 12px; touch-action: manipulation; }
+.bar { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 12px; right: 12px; display: flex; gap: 8px; align-items: center; }
+.bar span { margin-right: auto; }
+.overlay { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; background: rgb(20 17 15 / 0.78); }
+.overlay p { max-width: 28ch; margin: 6px 0; }
+.big { font-size: 20px; padding: 12px 40px; margin-top: 16px; }
+.hint { position: fixed; left: 16px; right: 16px; top: calc(env(safe-area-inset-top) + 52px); text-align: center; background: #000c; padding: 8px 12px; border-radius: 8px; }
+.debug { position: fixed; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 8px); left: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+.debug > * { pointer-events: auto; }
+.debug pre { align-self: stretch; margin: 0; padding: 8px; background: #000a; font-size: 10px; white-space: pre-wrap; word-break: break-word; max-height: 24vh; overflow: auto; border-radius: 8px; }

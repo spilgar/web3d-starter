@@ -42,6 +42,30 @@ Rule of thumb: R3F does not hide Three.js. Every JSX tag is a Three.js object, a
 3. Swap the helmet for another glTF from [Poly Haven](https://polyhaven.com/models) or the [Khronos samples](https://github.com/KhronosGroup/glTF-Sample-Assets).
 4. Make the helmet bob up and down with `Math.sin(time)` in the loop / `useFrame`.
 
+## Tilt Maze
+
+A marble labyrinth for the phone, built with React Three Fiber and Rapier. Play it at https://spilgar.github.io/web3d-starter/maze/ (add `?debug` for frame rate, draw calls and errors). On a computer: drag, arrow keys or WASD. Tilt needs HTTPS, so test it on a phone through that link.
+
+| File | What it teaches |
+| --- | --- |
+| `src/maze/game/Game.tsx` | Scene graph, physics bodies and colliders, the tilted-gravity trick, camera fitting |
+| `src/maze/game/tiltMath.ts` | Turning sensor angles into a direction vector |
+| `src/maze/game/input.ts` | Motion permission on iOS, neutral position, keys and drag |
+| `src/maze/game/level.ts` | The maze as text, and cell-to-world coordinates |
+
+### 3D ideas in this game
+
+- **Axes.** In Three.js, y is up. The board lies in the x/z plane, with +x right and +z towards you.
+- **Scene graph.** Everything visible is a child of one group. Rotate the group and its children follow.
+- **Frames of reference.** Physics runs in the board's own coordinates, where the board never moves and gravity swings.
+- **Visuals and colliders are separate.** What you see (meshes) and what the marble hits (colliders) are declared apart.
+
+### Try next
+
+1. Edit `LEVEL_1` in `src/maze/game/level.ts`.
+2. Change `GRAVITY`, `restitution` and `linearDamping`, and feel the difference.
+3. Remove `ccd` and raise `GRAVITY` a lot: the marble can tunnel through walls.
+
 ## Notes
 
 - Uses `WebGLRenderer` for a simple start. Stage 4 of the plan moves to `WebGPURenderer` and TSL.
